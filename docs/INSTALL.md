@@ -1,0 +1,92 @@
+# Installation on Plesk shared hosting
+
+This guide installs EDRMS-Continuum on a sub-domain such as `edrms.example.org`, on a Plesk hosting plan with PHP 8.2+ and MySQL. No SSH access is required.
+
+## 1. Prepare the sub-domain
+
+1. **Websites & Domains › Add Subdomain**: name `edrms`, keep the proposed document root.
+2. **PHP**: choose PHP 8.2 or later.
+3. **SSL/TLS Certificates › Let's Encrypt**: secure the sub-domain, and keep the *301 redirect from HTTP to HTTPS*.
+
+## 2. Create the database
+
+**Databases › Add Database**
+
+- Database name: e.g. `edrms`
+- Related site: the sub-domain
+- Create a database user and a strong password; note the three values (name, user, password).
+
+The application needs less than 50 MB of database space: files are stored on disk, not in the database.
+
+## 3. Deploy the code
+
+**Option A — Laravel Toolkit (recommended when the Plesk menu shows "Laravel").**
+Install a Laravel application on the sub-domain from the Git repository `https://github.com/mkadmi-prog/edrms-continuum.git`, branch `main`. The toolkit runs `composer install`, points the document root to `public/` and lets you run Artisan commands from the interface.
+
+**Option B — Git and PHP Composer tools.**
+1. **Git**: add the repository `https://github.com/mkadmi-prog/edrms-continuum.git` and deploy it into the sub-domain folder.
+2. **PHP Composer**: run *Install* (production, without dev dependencies).
+3. **Hosting Settings**: change the document root to `edrms.example.org/public`.
+
+## 4. Configure `.env`
+
+In **Files**, copy `.env.example` to `.env` and set at least:
+
+```
+APP_URL=https://edrms.example.org
+DB_DATABASE=...      # from step 2
+DB_USERNAME=...
+DB_PASSWORD=...
+EDRMS_ADMIN_NAME="Your name"
+EDRMS_ADMIN_EMAIL=you@example.org
+EDRMS_ADMIN_PASSWORD=a-long-password
+EDRMS_DEMO=true      # false for an installation that must never be reset
+```
+
+Never commit `.env`: it holds the passwords and is excluded from Git.
+
+## 5. Initialise
+
+Run these Artisan commands (Laravel Toolkit › Artisan, or a one-off scheduled task, or SSH):
+
+```
+php artisan key:generate --force
+php artisan migrate --force --seed
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+```
+
+Then sign in with the administrator account of step 4.
+
+## 6. Scheduled tasks
+
+Add **one** scheduled task (Plesk › Scheduled Tasks), every minute:
+
+```
+cd /var/www/vhosts/example.org/edrms.example.org && php artisan schedule:run
+```
+
+It runs the nightly verification of the audit trail (02:30), the weekly fixity check of every file (Sunday 02:45) and, when demonstration mode is on, the nightly reset of the demonstration (03:15).
+
+## 7. Updating
+
+Pull the new version (Git › Deploy, or Laravel Toolkit › Pull), then run:
+
+```
+php artisan migrate --force
+php artisan config:cache && php artisan route:cache && php artisan view:cache
+```
+
+## Useful commands
+
+| Command | Purpose |
+| --- | --- |
+| `php artisan edrms:verify-audit` | Verify the SHA-256 chain of the audit trail |
+| `php artisan edrms:fixity` | Recompute the SHA-256 of every stored file |
+| `php artisan edrms:demo-reset --force` | Erase everything and reload the demonstration (only when `EDRMS_DEMO=true`) |
+| `php artisan test` | Run the automated tests (development installation) |
+
+## Backups
+
+Plesk **Backup Manager** can save the database and the files (`storage/app/records`) daily. Keep at least one copy outside the server.

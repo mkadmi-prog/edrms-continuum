@@ -1,0 +1,64 @@
+<?php
+
+use App\Models\DocumentVersion;
+use App\Models\Setting;
+use App\Services\AuditTrail;
+use App\Services\DocumentCapture;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Facades\Storage;
+
+/*
+| Maintenance commands of EDRMS-Continuum. On Plesk, add one scheduled task
+| running "php artisan schedule:run" every minute (see docs/INSTALL.md).
+*/
+
+Artisan::command('edrms:verify-audit', function (AuditTrail $audit) {
+    $result = $audit->verify();
+    $audit->record('audit.verified', null, $result + ['by' => 'scheduler'], 'Audit trail');
+    $result['ok']
+        ? $this->info("Audit trail intact ({$result['checked']} events).")
+        : $this->error("Audit trail broken at event #{$result['broken_at']} ({$result['reason']}).");
+
+    return $result['ok'] ? 0 : 1;
+})->purpose('Verify the SHA-256 chain of the audit trail');
+
+Artisan::command('edrms:fixity', function (DocumentCapture $capture, AuditTrail $audit) {
+    $checked = 0;
+    $failed = [];
+    foreach (DocumentVersion::query()->with('document')->cursor() as $version) {
+        $checked++;
+        if (! $capture->checkFixity($version)) {
+            $failed[] = $version->document->identifier.' v'.$version->version;
+        }
+    }
+    $audit->record('fixity.checked_all', null, ['checked' => $checked, 'failed' => $failed], 'All files');
+    $failed ? $this->error('Altered or missing: '.implode(', ', $failed)) : $this->info("$checked files intact.");
+
+    return $failed ? 1 : 0;
+})->purpose('Recompute the SHA-256 of every stored file');
+
+Artisan::command('edrms:demo-reset {--force : Do not ask for confirmation}', function () {
+    if (! config('edrms.demo')) {
+        $this->error('EDRMS_DEMO is false: the demonstration cannot be reset on this installation.');
+
+        return 1;
+    }
+    if (! $this->option('force') && ! $this->confirm('Erase ALL data and reload the demonstration?')) {
+        return 1;
+    }
+    Storage::disk(config('edrms.storage_disk'))->deleteDirectory('');
+    foreach (Storage::disk(config('edrms.storage_disk'))->directories() as $dir) {
+        Storage::disk(config('edrms.storage_disk'))->deleteDirectory($dir);
+    }
+    $this->call('migrate:fresh', ['--force' => true, '--seed' => true]);
+    $this->call('cache:clear');
+    $this->info('Demonstration reloaded.');
+
+    return 0;
+})->purpose('Erase everything and reload the fictitious demonstration');
+
+Schedule::command('edrms:verify-audit')->dailyAt('02:30');
+Schedule::command('edrms:fixity')->weeklyOn(0, '02:45');
+Schedule::command('edrms:demo-reset --force')->dailyAt('03:15')
+    ->when(fn () => config('edrms.demo') && Setting::flag('demo_mode'));
