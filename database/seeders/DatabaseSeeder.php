@@ -40,7 +40,12 @@ class DatabaseSeeder extends Seeder
         $admin->roles()->syncWithoutDetaching(Role::query()->whereIn('key', ['admin', 'records_manager'])->pluck('id'));
 
         if (config('edrms.demo')) {
+            // The demonstration loads the national scheme itself, at the start of its story.
             $this->call(DemoSeeder::class);
+        } elseif (config('edrms.nraa_scheme')) {
+            app(\App\Services\Retention\NraaImporter::class)->import(true);
+        } else {
+            \App\Models\ClassificationLevel::applyProfile('generic');
         }
     }
 

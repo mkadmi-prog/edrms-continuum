@@ -14,8 +14,9 @@ Each requirement is linked to its standard, the module that applies it, and the 
 | 8 | Mandatory metadata are required before declaration | ISO 23081-1:2017 | M4 | 1 | Done | `RecordLifecycleTest` |
 | 9 | File integrity is verifiable by SHA-256 fixity | PREMIS 3.0; ISO 14721 (OAIS) | M9 | 1 | Done | `RecordLifecycleTest` |
 | 10 | Formats unsuited to preservation are flagged at capture | ISO 19005 (PDF/A); ISO 13008 | M4 | 1 | Done | capture warning |
-| 11 | Retention rules are inherited from the classification heading | MoReq2010 disposal scheduling | M3 | 2 | Planned | |
-| 12 | Disposition requires approval and leaves proof of destruction | ISO 15489-1:2016 (9.9) | M8 | 2 | Planned | |
-| 13 | A legal hold blocks any disposition | MoReq2010 disposal holding | M8 | 2 | Planned | |
+| 11 | Retention rules are inherited from the classification heading | MoReq2010 disposal scheduling; NRAA common schedule (2012) | M3 | 2 | Done | `RetentionDispositionTest` |
+| 12 | Disposition requires approval by another person, the authority's reference, and leaves proof of destruction | ISO 15489-1:2016 (9.9); Oman Law 60/2007 | M8 | 2 | Done | `RetentionDispositionTest` |
+| 13 | A legal hold blocks any disposition | MoReq2010 disposal holding | M8 | 2 | Done | `RetentionDispositionTest` |
 | 14 | Search results never expose unauthorised records | MoReq2010 searching and reporting | M10 | 1 (basic) / 4 | Partial | `AccessControlTest` |
-| 15 | Records export with their metadata in an OAIS package | MoReq2010 export; ISO 14721 | M11 | 4 | Planned | |
+| 15 | Records export with their metadata in an OAIS package | MoReq2010 export; ISO 14721 | M11 | 2 (transfer) / 4 | Partial | `RetentionDispositionTest` (transfer package with SHA-256 manifest) |
+| 16 | The classification scheme accepts any depth; the national common scheme keeps its codes; specific functions start at 5000 | ISO 15489-1:2016 (8.3); NRAA classification scheme (2012) | M2 | 2 | Done | `RetentionDispositionTest` |

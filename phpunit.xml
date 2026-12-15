@@ -32,6 +32,7 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="EDRMS_DEMO" value="false"/>
+        <env name="EDRMS_NRAA_SCHEME" value="false"/>
         <env name="EDRMS_STORAGE_DISK" value="records"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
     </php>

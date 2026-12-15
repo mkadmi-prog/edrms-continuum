@@ -3,7 +3,7 @@
 namespace App\Models\Concerns;
 
 /**
- * Returns the name (or title) in the interface language, falling back to English.
+ * Returns the name (or title) in the interface language, falling back to English, then Arabic, then French.
  */
 trait HasLocalizedName
 {
@@ -12,6 +12,15 @@ trait HasLocalizedName
         $locale = app()->getLocale();
         $value = $this->{$base.'_'.$locale} ?? null;
 
-        return $value ?: (string) $this->{$base.'_en'};
+        if ($value) {
+            return $value;
+        }
+        foreach (['en', 'ar', 'fr'] as $fallback) {
+            if ($v = $this->{$base.'_'.$fallback} ?? null) {
+                return $v;
+            }
+        }
+
+        return '';
     }
 }

@@ -170,7 +170,7 @@ details.norm .norm-body { position: absolute; z-index: 20; inset-inline-start: 0
 .field label, .label { display: block; font-weight: 600; font-size: .88rem; margin-block-end: .25rem; }
 .field .hint { font-size: .8rem; color: var(--ink-faint); margin-block-start: .2rem; }
 .req::after { content: " *"; color: var(--danger); }
-input[type=text], input[type=email], input[type=password], input[type=date], input[type=number], input[type=search], input[type=file], select, textarea {
+input:not([type]), input[type=text], input[type=email], input[type=password], input[type=date], input[type=number], input[type=search], input[type=file], select, textarea {
   width: 100%; padding: .5rem .6rem; border: 1px solid var(--line-strong); border-radius: 6px; font: inherit; background: #fff; color: var(--ink);
 }
 textarea { min-height: 90px; resize: vertical; }
@@ -227,3 +227,26 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #8fd1c8; outline-
   .grid-2, .grid-3, .grid-side { grid-template-columns: 1fr; }
   .content, .topbar { padding-inline: 1rem; }
 }
+
+/* Codes keep the order of the national scheme (1/1112) in every language. */
+.mono { direction: ltr; unicode-bidi: isolate; }
+.badge-common { background: #e8f0f7; color: #1f4e79; }
+.disp-permanent { background: #e3f1e6; color: #1e6b34; }
+.disp-review { background: #fff3d6; color: #7a5a00; }
+.disp-destroy { background: #fbe4e1; color: #8f2a1d; }
+.stage { font-size: .78rem; padding: .1rem .45rem; border-radius: 999px; white-space: nowrap; }
+.stage-active { background: #e6f1fb; color: #1d4f7a; }
+.stage-semi_active { background: #efeafc; color: #4b3a8c; }
+.stage-due { background: #fbe4e1; color: #8f2a1d; font-weight: 650; }
+.stage-awaiting_event { background: #fff3d6; color: #7a5a00; }
+.stage-unscheduled { background: #eee; color: #555; }
+.stage-destroyed { background: #3b3b3b; color: #fff; }
+.stage-transferred { background: #1e6b34; color: #fff; }
+.stage-hold { background: #8f2a1d; color: #fff; }
+.filters { display: flex; flex-wrap: wrap; gap: .8rem; align-items: flex-end; }
+.filters .field { min-width: 12rem; }
+.alert { background: #fff3d6; border: 1px solid #f0d58a; padding: .6rem .8rem; border-radius: 6px; font-size: .88rem; }
+.kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .8rem; }
+.kpi .card { margin: 0; }
+.kpi .n { font-size: 1.6rem; font-weight: 700; }
+@media print { .sidebar, .topbar, .pedago-strip, .no-print { display: none !important; } .main { margin: 0 !important; } .card { box-shadow: none; border: 1px solid #ccc; } }

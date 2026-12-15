@@ -202,6 +202,7 @@ class DocumentController extends Controller
     {
         $this->authorize('view', $document);
         abort_unless($version->document_id === $document->id, 404);
+        abort_if($version->destroyed_at !== null, 410, __('This file was destroyed under an approved disposition.'));
         $this->audit->record('document.downloaded', $document, ['version' => $version->version]);
 
         return DocumentCapture::disk()->download($version->stored_path, $version->original_name);
@@ -211,7 +212,7 @@ class DocumentController extends Controller
     {
         $this->authorize('view', $document);
         $results = [];
-        foreach ($document->versions as $version) {
+        foreach ($document->versions->whereNull('destroyed_at') as $version) {
             $results['v'.$version->version] = $this->capture->checkFixity($version);
         }
         $ok = ! in_array(false, $results, true);

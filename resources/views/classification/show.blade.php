@@ -3,16 +3,17 @@
 @section('content')
 <div class="page-head">
     <div class="titles">
-        <div class="breadcrumb"><a href="{{ route('classification.index') }}">{{ __('Classification scheme') }}</a>@foreach ($ancestors as $a) › <a href="{{ route('classification.show', $a) }}">{{ $a->code }}</a>@endforeach</div>
-        <h1><span class="mono">{{ $node->code }}</span> {{ $node->title() }}</h1>
-        <span class="badge badge-level">{{ __(ucfirst($node->level)) }}</span>
+        <div class="breadcrumb"><a href="{{ route('classification.index') }}">{{ __('Classification scheme') }}</a>@foreach ($ancestors as $a) › <a href="{{ route('classification.show', $a) }}" title="{{ $a->title() }}">{{ $a->code }}</a>@endforeach</div>
+        <h1><span class="mono">{{ $node->code }}</span> <span dir="auto">{{ $node->title() }}</span></h1>
+        <span class="badge badge-level">{{ $node->levelName() }}</span>
+        @if ($node->isCommon())<span class="badge badge-common">{{ __('Common heading (national scheme)') }}</span>@else<span class="badge">{{ __('Specific to the organisation') }}</span>@endif
         @if ($node->isClosed())<span class="badge badge-closed">{{ __('Closed') }}</span>@else<span class="badge badge-open">{{ __('Open') }}</span>@endif
         <x-conf :level="$node->confidentiality" />
     </div>
     <div class="actions">
         @if ($node->acceptsFolders())@can('folders.create')<a class="btn btn-primary" href="{{ route('folders.create', ['heading' => $node->id]) }}">{{ __('Open a folder here') }}</a>@endcan @endif
         @can('classification.manage')
-            @if (! $node->isClosed() && $node->childLevel())<a class="btn" href="{{ route('classification.create', ['parent' => $node->id]) }}">+ {{ __(ucfirst($node->childLevel())) }}</a>@endif
+            @if (! $node->isClosed())<a class="btn" href="{{ route('classification.create', ['parent' => $node->id]) }}">+ {{ \App\Models\ClassificationLevel::nameFor($node->depth + 1) }}</a>@endif
             <a class="btn" href="{{ route('classification.edit', $node) }}">{{ __('Edit') }}</a>
         @endcan
     </div>
@@ -22,41 +23,57 @@
     <div>
         <div class="card">
             <dl class="meta">
-                <dt>{{ __('English') }}</dt><dd>{{ $node->title_en }}</dd>
-                <dt>{{ __('French') }}</dt><dd>{{ $node->title_fr ?: '—' }}</dd>
                 <dt>{{ __('Arabic') }}</dt><dd dir="rtl">{{ $node->title_ar ?: '—' }}</dd>
+                <dt>{{ __('English') }}</dt><dd>{{ $node->title_en ?: '—' }}</dd>
+                <dt>{{ __('French') }}</dt><dd>{{ $node->title_fr ?: '—' }}</dd>
                 <dt>{{ __('Description') }}</dt><dd>{{ $node->description ?: '—' }}</dd>
                 <dt>{{ __('Scope note') }}</dt><dd>{{ $node->scope_note ?: '—' }}</dd>
                 <dt>{{ __('Responsible unit') }}</dt><dd>{{ $node->orgUnit?->label() ?? '—' }}</dd>
-                <dt>{{ __('Retention rule') }}</dt><dd class="muted">{{ __('Linked in phase 2 (retention schedule).') }}</dd>
                 @if ($node->isClosed())<dt>{{ __('Closed') }}</dt><dd>{{ $node->closed_at->format('Y-m-d') }} — {{ $node->closed_reason }}</dd>@endif
             </dl>
         </div>
 
         @if ($node->children->isNotEmpty())
             <div class="card">
-                <h2>{{ __('Sub-headings') }}</h2>
-                <ul class="events">@foreach ($node->children as $c)<li><span class="mono">{{ $c->code }}</span> <a href="{{ route('classification.show', $c) }}">{{ $c->title() }}</a> @if ($c->isClosed())<span class="badge badge-closed">{{ __('Closed') }}</span>@endif</li>@endforeach</ul>
-            </div>
-        @endif
-
-        @if ($node->level !== 'function')
-            <div class="card">
-                <h2>{{ __('Folders under this heading') }} <x-norm key="folders" /></h2>
+                <h2>{{ __('Sub-headings') }} · {{ \App\Models\ClassificationLevel::nameFor($node->depth + 1) }}</h2>
                 <div class="table-wrap"><table>
-                    <thead><tr><th>{{ __('Reference') }}</th><th>{{ __('Title') }}</th><th>{{ __('Unit') }}</th><th class="num">{{ __('Documents') }}</th><th>{{ __('Status') }}</th></tr></thead>
                     <tbody>
-                    @forelse ($folders as $f)
-                        <tr><td class="mono">{{ $f->reference }}</td><td><a href="{{ route('folders.show', $f) }}">{{ $f->title }}</a></td><td class="mono">{{ $f->orgUnit->code }}</td><td class="num">{{ $f->documents_count }}</td><td>@if ($f->isClosed())<span class="badge badge-closed">{{ __('Closed') }}</span>@else<span class="badge badge-open">{{ __('Open') }}</span>@endif</td></tr>
-                    @empty
-                        <tr><td colspan="5" class="muted">{{ __('No folder visible to you.') }}</td></tr>
-                    @endforelse
+                    @foreach ($node->children as $c)
+                        <tr class="{{ $c->isClosed() ? 'closed-row' : '' }}"><td class="mono" style="width:6rem">{{ $c->code }}</td><td><a href="{{ route('classification.show', $c) }}" dir="auto">{{ $c->title() }}</a></td>
+                            <td>@if ($c->retentionRule)<span class="badge disp-{{ $c->retentionRule->final_disposition }}">{{ $c->retentionRule->active_years ?? '·' }}+{{ $c->retentionRule->semi_active_years ?? 0 }} {{ \App\Models\RetentionRule::dispositionAbbr($c->retentionRule->final_disposition) }}</span>@endif</td>
+                            <td class="num">@if ($c->isClosed())<span class="badge badge-closed">{{ __('Closed') }}</span>@endif</td></tr>
+                    @endforeach
                     </tbody>
                 </table></div>
             </div>
         @endif
+
+        <div class="card">
+            <h2>{{ __('Folders under this heading') }} <x-norm key="folders" /></h2>
+            <div class="table-wrap"><table>
+                <thead><tr><th>{{ __('Reference') }}</th><th>{{ __('Title') }}</th><th>{{ __('Unit') }}</th><th class="num">{{ __('Documents') }}</th><th>{{ __('Lifecycle') }}</th></tr></thead>
+                <tbody>
+                @forelse ($folders as $f)
+                    <tr><td class="mono">{{ $f->reference }}</td><td><a href="{{ route('folders.show', $f) }}">{{ $f->title }}</a></td><td class="mono">{{ $f->orgUnit->code }}</td><td class="num">{{ $f->documents_count }}</td><td><x-stage :folder="$f" /></td></tr>
+                @empty
+                    <tr><td colspan="5" class="muted">{{ __('No folder visible to you.') }}</td></tr>
+                @endforelse
+                </tbody>
+            </table></div>
+        </div>
     </div>
     <div>
+        <div class="card">
+            <h3>{{ __('Retention rule') }} <x-norm key="retention" /></h3>
+            @if ($rule)
+                @include('retention._rule', ['rule' => $rule, 'inherited' => $rule->classification_node_id !== $node->id])
+            @else
+                <p class="muted">{{ __('No retention rule applies to this heading yet.') }}</p>
+            @endif
+            @can('retention.manage')
+                <a class="btn btn-sm" href="{{ route('retention.edit', $node) }}">{{ $node->retentionRule ? __('Edit the rule') : __('Define a rule for this heading') }}</a>
+            @endcan
+        </div>
         @can('classification.manage')
             <div class="card">
                 @if ($node->isClosed())

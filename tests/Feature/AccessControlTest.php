@@ -59,7 +59,7 @@ class AccessControlTest extends EdrmsTestCase
 
         $this->actingAs($agent)->post(route('classification.store'), $payload)->assertForbidden();
         $this->actingAs($rm)->post(route('classification.store'), $payload)->assertRedirect();
-        $this->assertDatabaseHas('classification_nodes', ['code' => 'FIN', 'level' => 'function']);
+        $this->assertDatabaseHas('classification_nodes', ['code' => 'FIN', 'depth' => 1]);
     }
 
     public function test_closing_a_heading_closes_its_branch_and_blocks_new_folders(): void

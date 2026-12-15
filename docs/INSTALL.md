@@ -78,12 +78,26 @@ php artisan migrate --force
 php artisan config:cache && php artisan route:cache && php artisan view:cache
 ```
 
+`config:cache` must be run again after every update: the cached configuration
+does not contain the settings of the new version until it is rebuilt.
+
+### From 0.1 to 0.2 (retention schedule and disposition)
+
+1. Pull the new version.
+2. `php artisan migrate --force` (adds the levels, retention, hold and disposition tables; existing data is kept).
+3. Demonstration installation: `php artisan edrms:demo-reset --force` rebuilds the demo with the NRAA scheme.
+   Real installation: `php artisan edrms:import-nraa` loads the common scheme and retention schedule of the NRAA.
+4. `php artisan config:cache`
+5. Optionally enable the scheduled task (section 6): it recomputes the retention dates every night.
+
 ## Useful commands
 
 | Command | Purpose |
 | --- | --- |
 | `php artisan edrms:verify-audit` | Verify the SHA-256 chain of the audit trail |
 | `php artisan edrms:fixity` | Recompute the SHA-256 of every stored file |
+| `php artisan edrms:import-nraa` | Load or update the NRAA (Oman) common classification scheme and retention schedule (`--scheme-only` without the schedule) |
+| `php artisan edrms:retention-refresh` | Recompute the retention dates of every folder |
 | `php artisan edrms:demo-reset --force` | Erase everything and reload the demonstration (only when `EDRMS_DEMO=true`) |
 | `php artisan test` | Run the automated tests (development installation) |
 

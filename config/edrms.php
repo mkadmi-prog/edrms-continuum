@@ -13,7 +13,7 @@
 
 return [
 
-    'version' => '0.1.0',
+    'version' => '0.2.0',
 
     /*
     | Demonstration: when true, the fictitious organisation is loaded by the
@@ -21,6 +21,13 @@ return [
     | for an installation that must never be wiped.
     */
     'demo' => filter_var(env('EDRMS_DEMO', true), FILTER_VALIDATE_BOOL),
+
+    /*
+    | Load the common classification scheme and retention schedule of the
+    | National Records and Archives Authority of Oman at installation.
+    | false: generic profile (function / activity / transaction), empty scheme.
+    */
+    'nraa_scheme' => filter_var(env('EDRMS_NRAA_SCHEME', true), FILTER_VALIDATE_BOOL),
 
     /*
     | First administrator account, created or updated by the seeder.
@@ -79,6 +86,53 @@ return [
         'documents.view_all_units' => ['admin', 'records_manager', 'archivist', 'auditor'],
         'audit.view' => ['admin', 'records_manager', 'auditor'],
         'audit.verify' => ['admin', 'records_manager', 'auditor'],
+        'retention.manage' => ['admin', 'records_manager'],
+        'holds.manage' => ['admin', 'records_manager', 'archivist'],
+        'disposition.view' => ['admin', 'records_manager', 'archivist', 'auditor', 'observer'],
+        'disposition.propose' => ['admin', 'records_manager'],
+        'disposition.approve' => ['admin', 'archivist'],
+        'disposition.execute' => ['admin', 'records_manager', 'archivist'],
+    ],
+
+    /*
+    | Classification profiles: names of the levels of the scheme. Any depth is
+    | allowed; levels beyond the list are called "Level n". 'nraa' follows the
+    | common classification scheme of the National Records and Archives
+    | Authority of Oman (2012): 1000, 1100, 1110, 1111, n/1111.
+    | specific_start: first code of the organisation-specific functions.
+    */
+    'classification_profiles' => [
+        'nraa' => [
+            'label' => 'NRAA Oman (5 levels)',
+            'specific_start' => 5000,
+            'levels' => [
+                1 => ['en' => 'Main class', 'fr' => 'Classe principale', 'ar' => 'صنف رئيسي', 'folders' => false],
+                2 => ['en' => 'Sub-class', 'fr' => 'Sous-classe', 'ar' => 'صنف فرعي', 'folders' => false],
+                3 => ['en' => 'Main division', 'fr' => 'Division principale', 'ar' => 'قسم رئيسي', 'folders' => true],
+                4 => ['en' => 'Sub-division', 'fr' => 'Sous-division', 'ar' => 'قسم فرعي', 'folders' => true],
+                5 => ['en' => 'Branch', 'fr' => 'Subdivision', 'ar' => 'تفريع', 'folders' => true],
+            ],
+            'reference_pattern' => '{code}/{serial}/{year}',
+        ],
+        'generic' => [
+            'label' => 'Function / activity / transaction',
+            'specific_start' => null,
+            'levels' => [
+                1 => ['en' => 'Function', 'fr' => 'Fonction', 'ar' => 'وظيفة', 'folders' => false],
+                2 => ['en' => 'Activity', 'fr' => 'Activité', 'ar' => 'نشاط', 'folders' => true],
+                3 => ['en' => 'Transaction', 'fr' => 'Opération', 'ar' => 'معاملة', 'folders' => true],
+            ],
+            'reference_pattern' => '{code}/{year}/{serial:3}',
+        ],
+    ],
+
+    /*
+    | Final disposition codes of the retention schedule (NRAA notation).
+    */
+    'dispositions' => [
+        'permanent' => ['en' => 'Permanent (transfer to the national archives)', 'fr' => 'Conservation définitive (versement)', 'ar' => 'حفظ دائم', 'abbr' => 'ح.د'],
+        'review' => ['en' => 'Review / selection', 'fr' => 'Tri / sélection', 'ar' => 'انتقاء', 'abbr' => 'إن'],
+        'destroy' => ['en' => 'Destruction', 'fr' => 'Destruction', 'ar' => 'إتلاف', 'abbr' => 'إت'],
     ],
 
     /*
@@ -117,7 +171,7 @@ return [
     'modules' => [
         'organisation' => ['phase' => 1, 'label' => 'M1 Organisation'],
         'classification' => ['phase' => 1, 'label' => 'M2 Classification scheme'],
-        'retention' => ['phase' => 2, 'label' => 'M3 Retention schedule'],
+        'retention' => ['phase' => 2, 'label' => 'M3 Retention schedule and disposition'],
         'capture' => ['phase' => 1, 'label' => 'M4 Capture and declaration'],
         'mail' => ['phase' => 3, 'label' => 'M5 Incoming and outgoing mail'],
         'workflow' => ['phase' => 3, 'label' => 'M6 Workflow'],

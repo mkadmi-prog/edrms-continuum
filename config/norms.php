@@ -97,4 +97,27 @@ return [
         'en' => 'Document types (contract, invoice, minutes...) carry their own metadata model, so that each kind of record is described consistently.',
         'fr' => 'Les types documentaires (contrat, facture, procès-verbal…) portent leur propre modèle de métadonnées, pour que chaque catégorie de record soit décrite de façon homogène.',
     ],
+    'retention' => [
+        'ref' => 'ISO 15489-1:2016 §8.3, §9.9 · MoReq2010 §9 Disposal schedules · Oman Law 60/2007 · NRAA common schedule (2012)',
+        'en' => 'Each heading carries a retention rule: an active period, a semi-active period, then a final disposition (permanent ح.د, review إن, destruction إت). The clock starts at the closure of the folder or at a recorded event; dates are recalculated whenever the rule changes.',
+        'fr' => 'Chaque rubrique porte une règle de conservation : une durée courante, une durée intermédiaire, puis un sort final (conservation définitive ح.د, tri إن, destruction إت). Le délai part de la clôture du dossier ou d\'un événement enregistré ; les dates sont recalculées dès que la règle change.',
+    ],
+
+    'holds' => [
+        'ref' => 'ISO 15489-1:2016 §9.9 · MoReq2010 §9.1.4 Holds · ISO 16175-1',
+        'en' => 'A legal hold suspends the disposition of the folders it covers (litigation, audit, inquiry). It overrides the retention schedule until it is released, and both actions are traced.',
+        'fr' => 'Un gel (legal hold) suspend le sort final des dossiers qu\'il couvre (litige, audit, enquête). Il prime sur le calendrier de conservation jusqu\'à sa levée ; les deux actions sont tracées.',
+    ],
+
+    'disposition' => [
+        'ref' => 'ISO 15489-1:2016 §9.9 · MoReq2010 §9.3 Disposal · Oman Law 60/2007 (approval of the NRAA)',
+        'en' => 'Destruction is never automatic: a list is prepared, approved by another person with the reference of the archives authority, then executed. The files are removed; the metadata and a certificate with its SHA-256 fingerprint remain as evidence.',
+        'fr' => 'La destruction n\'est jamais automatique : une liste est préparée, approuvée par une autre personne avec la référence de l\'autorité des archives, puis exécutée. Les fichiers sont supprimés ; les métadonnées et un procès-verbal avec son empreinte SHA-256 restent comme preuve.',
+    ],
+
+    'transfer' => [
+        'ref' => 'ISO 14721:2012 (OAIS) · ISO 15489-1 §9.9 · Oman Law 60/2007 (transfer to the NRAA)',
+        'en' => 'Records of permanent value are transferred as a submission package: the files, their metadata and a manifest of SHA-256 fingerprints, so that the archives can check that nothing was altered on the way.',
+        'fr' => 'Les records à valeur permanente sont versés sous forme de paquet (SIP) : les fichiers, leurs métadonnées et un manifeste d\'empreintes SHA-256, pour que le service d\'archives vérifie que rien n\'a été altéré.',
+    ],
 ];

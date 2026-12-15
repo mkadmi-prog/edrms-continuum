@@ -31,8 +31,8 @@ abstract class EdrmsTestCase extends TestCase
 
         $this->hr = OrgUnit::query()->create(['code' => 'HR', 'name_en' => 'Human Resources']);
         $this->fin = OrgUnit::query()->create(['code' => 'FIN', 'name_en' => 'Finance']);
-        $function = ClassificationNode::query()->create(['code' => 'HR', 'level' => 'function', 'title_en' => 'HR management', 'confidentiality' => 1]);
-        $this->activity = ClassificationNode::query()->create(['code' => 'HR.01', 'level' => 'activity', 'title_en' => 'Recruitment', 'parent_id' => $function->id, 'confidentiality' => 1]);
+        $function = ClassificationNode::query()->create(['code' => 'HR', 'depth' => 1, 'title_en' => 'HR management', 'confidentiality' => 1]);
+        $this->activity = ClassificationNode::query()->create(['code' => 'HR.01', 'depth' => 2, 'title_en' => 'Recruitment', 'parent_id' => $function->id, 'confidentiality' => 1]);
     }
 
     protected function makeUser(string $role, ?OrgUnit $unit = null, int $clearance = 1): User

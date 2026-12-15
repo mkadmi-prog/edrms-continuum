@@ -23,13 +23,14 @@ class DocumentVersion extends Model
             'preservation_format' => 'boolean',
             'fixity_ok' => 'boolean',
             'fixity_checked_at' => 'datetime',
+            'destroyed_at' => 'datetime',
         ];
     }
 
     protected static function booted(): void
     {
         static::creating(function (DocumentVersion $version) {
-            if ($version->document()->value('status') === Document::RECORD) {
+            if ($version->document()->value('status') !== Document::DRAFT) {
                 throw new RecordLockedException('A declared record cannot receive a new version.');
             }
         });

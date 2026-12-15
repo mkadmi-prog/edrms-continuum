@@ -15,6 +15,9 @@ class Document extends Model
 
     public const RECORD = 'record';
 
+    /** Content destroyed under an approved disposition; the metadata stub remains. */
+    public const DESTROYED = 'destroyed';
+
     protected $fillable = [
         'uuid', 'identifier', 'title', 'description', 'folder_id', 'document_type_id',
         'org_unit_id', 'created_by', 'author', 'document_date', 'language', 'keywords',
@@ -38,13 +41,13 @@ class Document extends Model
     protected static function booted(): void
     {
         static::updating(function (Document $document) {
-            if ($document->getOriginal('status') === self::RECORD) {
+            if (in_array($document->getOriginal('status'), [self::RECORD, self::DESTROYED], true)) {
                 throw new RecordLockedException;
             }
         });
 
         static::deleting(function (Document $document) {
-            if ($document->getOriginal('status') === self::RECORD) {
+            if (in_array($document->getOriginal('status'), [self::RECORD, self::DESTROYED], true)) {
                 throw new RecordLockedException;
             }
         });
@@ -88,6 +91,16 @@ class Document extends Model
     public function isRecord(): bool
     {
         return $this->status === self::RECORD;
+    }
+
+    public function isDraft(): bool
+    {
+        return $this->status === self::DRAFT;
+    }
+
+    public function isDestroyed(): bool
+    {
+        return $this->status === self::DESTROYED;
     }
 
     public function label(): string

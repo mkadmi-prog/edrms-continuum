@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\ClassificationNode;
 use App\Models\Folder;
 use App\Models\OrgUnit;
+use App\Models\Setting;
 use App\Services\AuditTrail;
+use App\Services\Retention\RetentionCalculator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -17,7 +19,7 @@ use Illuminate\View\View;
  */
 class FolderController extends Controller
 {
-    public function __construct(private AuditTrail $audit) {}
+    public function __construct(private AuditTrail $audit, private RetentionCalculator $calculator) {}
 
     public function index(Request $request): View
     {
@@ -28,6 +30,9 @@ class FolderController extends Controller
                 ->orWhere('reference', 'like', '%'.$request->input('q').'%')))
             ->when($request->input('state') === 'open', fn ($q) => $q->whereNull('closed_on'))
             ->when($request->input('state') === 'closed', fn ($q) => $q->whereNotNull('closed_on'))
+            ->when($request->input('state') === 'due', fn ($q) => $q->due())
+            ->when($request->input('state') === 'disposed', fn ($q) => $q->whereNotNull('disposition_status'))
+            ->with('holds')
             ->orderBy('reference')->paginate(30)->withQueryString();
 
         return view('folders.index', ['folders' => $folders]);
@@ -44,7 +49,7 @@ class FolderController extends Controller
                 'confidentiality' => 1,
                 'opened_on' => now(),
             ]),
-            'headings' => collect(ClassificationNode::tree(false))->filter(fn ($r) => $r['node']->acceptsFolders() || $r['node']->level === 'function')->values(),
+            'headings' => collect(ClassificationNode::tree(false))->filter(fn ($r) => $r['node']->acceptsFolders($r['has_open_children']))->values(),
             'units' => $this->unitsFor($user),
         ]);
     }
@@ -63,16 +68,17 @@ class FolderController extends Controller
 
         $heading = ClassificationNode::query()->findOrFail($data['classification_node_id']);
         if (! $heading->acceptsFolders()) {
-            throw ValidationException::withMessages(['classification_node_id' => __('Folders are attached to an open activity or transaction, not to a function or a closed heading.')]);
+            throw ValidationException::withMessages(['classification_node_id' => __('Folders are opened at the lowest open heading of a level that accepts folders.')]);
         }
         $allowedUnits = collect($this->unitsFor($user))->pluck('unit.id')->all();
         if (! in_array((int) $data['org_unit_id'], $allowedUnits, true)) {
             throw ValidationException::withMessages(['org_unit_id' => __('You cannot open a folder for this unit.')]);
         }
 
-        $data['reference'] = $this->nextReference($heading);
+        $data['reference'] = self::nextReference($heading);
         $data['opened_by'] = $user->id;
         $folder = Folder::query()->create($data);
+        $this->calculator->refresh($folder);
         $this->audit->record('folder.opened', $folder, $folder->only(['reference', 'classification_node_id', 'org_unit_id', 'confidentiality']));
 
         return redirect()->route('folders.show', $folder)->with('status', __('Folder opened.'))->with('norm', 'folders');
@@ -81,10 +87,12 @@ class FolderController extends Controller
     public function show(Request $request, Folder $folder): View
     {
         $this->authorize('view', $folder);
-        $folder->load(['classification', 'orgUnit', 'opener']);
+        $folder->load(['classification', 'orgUnit', 'opener', 'holds']);
 
         return view('folders.show', [
             'folder' => $folder,
+            'rule' => $folder->classification->effectiveRule(),
+            'batch' => $folder->disposition_batch_id ? \App\Models\DispositionBatch::query()->find($folder->disposition_batch_id) : null,
             'documents' => $folder->documents()->visibleTo($request->user())->with(['type', 'currentVersion'])->orderBy('identifier')->get(),
         ]);
     }
@@ -94,18 +102,49 @@ class FolderController extends Controller
         $this->authorize('close', $folder);
         $drafts = $folder->documents()->where('status', 'draft')->count();
         $folder->forceFill(['closed_on' => now(), 'closed_by' => $request->user()->id])->save();
-        $this->audit->record('folder.closed', $folder, ['drafts_left' => $drafts]);
+        $this->calculator->refresh($folder);
+        $this->audit->record('folder.closed', $folder, ['drafts_left' => $drafts, 'disposition_due_on' => $folder->disposition_due_on?->toDateString()]);
 
         return back()->with('status', __('Folder closed.'))->with('norm', 'folders');
     }
 
-    private function nextReference(ClassificationNode $heading): string
+    /**
+     * Records the event that starts the retention of the folder (end of a
+     * contract, end of validity, date of a judgment...).
+     */
+    public function event(Request $request, Folder $folder): RedirectResponse
     {
-        $prefix = $heading->code.'/'.now()->format('Y').'/';
-        $last = Folder::query()->where('reference', 'like', $prefix.'%')->max('reference');
-        $n = $last ? ((int) substr($last, strlen($prefix))) + 1 : 1;
+        $this->authorize('view', $folder);
+        abort_unless($request->user()->hasAbility('folders.close'), 403);
+        abort_if($folder->isDisposed(), 422);
+        $data = $request->validate(['trigger_event_on' => ['required', 'date', 'before_or_equal:today']]);
+        $folder->forceFill(['trigger_event_on' => $data['trigger_event_on']])->save();
+        $this->calculator->refresh($folder);
+        $this->audit->record('folder.event_recorded', $folder, ['trigger_event_on' => $data['trigger_event_on'], 'disposition_due_on' => $folder->disposition_due_on?->toDateString()]);
 
-        return $prefix.str_pad((string) $n, 3, '0', STR_PAD_LEFT);
+        return back()->with('status', __('Event recorded; retention recalculated.'))->with('norm', 'retention');
+    }
+
+    /**
+     * Reference from the pattern of the settings: {code}, {year}, {serial} or
+     * {serial:3} (number of the folder for this heading and year).
+     * NRAA: {code}/{serial}/{year} -> 2141/15/2026.
+     */
+    public static function nextReference(ClassificationNode $heading): string
+    {
+        $pattern = Setting::get('folder_reference_pattern', '{code}/{year}/{serial:3}');
+        $year = now()->format('Y');
+        $count = Folder::query()->where('classification_node_id', $heading->id)->whereYear('opened_on', $year)->count();
+        for ($n = $count + 1; ; $n++) {
+            $reference = preg_replace_callback('/\{(code|year|serial)(?::(\d))?\}/', fn ($m) => match ($m[1]) {
+                'code' => $heading->code,
+                'year' => $year,
+                'serial' => str_pad((string) $n, (int) ($m[2] ?? 1), '0', STR_PAD_LEFT),
+            }, $pattern);
+            if (! Folder::query()->where('reference', $reference)->exists()) {
+                return $reference;
+            }
+        }
     }
 
     /** Units in which the user may open folders. */

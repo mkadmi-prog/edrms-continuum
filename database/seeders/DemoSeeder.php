@@ -2,7 +2,14 @@
 
 namespace Database\Seeders;
 
+use App\Models\ClassificationLevel;
 use App\Models\ClassificationNode;
+use App\Models\DispositionBatch;
+use App\Models\LegalHold;
+use App\Models\RetentionRule;
+use App\Services\Retention\DispositionService;
+use App\Services\Retention\NraaImporter;
+use App\Services\Retention\RetentionCalculator;
 use App\Models\Document;
 use App\Models\DocumentType;
 use App\Models\Folder;
@@ -49,6 +56,7 @@ class DemoSeeder extends Seeder
         $nodes = $this->classification($units);
         $types = $this->documentTypes();
         $this->foldersAndDocuments($units, $nodes, $types);
+        $this->lifecycle($units, $nodes, $types);
 
         Carbon::setTestNow();
         Auth::logout();
@@ -119,63 +127,57 @@ class DemoSeeder extends Seeder
         $units['REC']->forceFill(['head_user_id' => $this->users['records.manager@demo.edrms']->id])->save();
     }
 
+    /**
+     * The common scheme of the NRAA (1000-4000) is loaded, then the authority
+     * adds its own function, from 5000: water supply operations.
+     */
     private function classification(array $units): array
     {
-        // [code, en, fr, ar, unit, confidentiality, children]
+        $this->as('records.manager@demo.edrms', 0.9, function () {
+            if (config('edrms.nraa_scheme')) {
+                app(NraaImporter::class)->import(true);
+            } else {
+                ClassificationLevel::applyProfile('nraa');
+            }
+        });
+
+        // [code, en, fr, ar, unit, confidentiality, rule [active, semi, disposition], children]
         $scheme = [
-            ['GOV', 'Governance and management', 'Gouvernance et direction', 'الحوكمة والإدارة', 'DG', 1, [
-                ['GOV.01', 'Board and executive meetings', 'Réunions du conseil et de la direction', 'اجتماعات المجلس والإدارة التنفيذية', 'DG', 1, [
-                    ['GOV.01.01', 'Board of directors meetings', 'Réunions du conseil d\'administration', 'اجتماعات مجلس الإدارة', 'DG', 1, []],
-                    ['GOV.01.02', 'Executive committee meetings', 'Réunions du comité de direction', 'اجتماعات اللجنة التنفيذية', 'DG', 1, []],
+            ['5000', 'Water supply operations', 'Exploitation du service de l\'eau', 'عمليات إمداد المياه', 'OPS', 0, null, [
+                ['5100', 'Network maintenance', 'Maintenance du réseau', 'صيانة الشبكة', 'NET', 0, null, [
+                    ['5110', 'Planned maintenance', 'Maintenance planifiée', 'الصيانة المجدولة', 'NET', 0, [2, 5, RetentionRule::DESTROY], []],
+                    ['5120', 'Incident repairs', 'Réparations d\'incidents', 'إصلاح الأعطال', 'NET', 0, [1, 5, RetentionRule::REVIEW], []],
                 ]],
-                ['GOV.02', 'Strategic planning', 'Planification stratégique', 'التخطيط الاستراتيجي', 'DG', 1, []],
-            ]],
-            ['HR', 'Human resources management', 'Gestion des ressources humaines', 'إدارة الموارد البشرية', 'HR', 1, [
-                ['HR.01', 'Recruitment', 'Recrutement', 'التوظيف', 'HR', 1, [
-                    ['HR.01.01', 'Job vacancies and applications', 'Offres d\'emploi et candidatures', 'الوظائف الشاغرة والطلبات', 'HR', 2, []],
-                    ['HR.01.02', 'Selection interviews', 'Entretiens de sélection', 'مقابلات الاختيار', 'HR', 2, []],
+                ['5200', 'Water quality monitoring', 'Contrôle de la qualité de l\'eau', 'مراقبة جودة المياه', 'QUA', 0, null, [
+                    ['5210', 'Laboratory analyses', 'Analyses de laboratoire', 'التحاليل المخبرية', 'QUA', 0, [2, 10, RetentionRule::PERMANENT], []],
                 ]],
-                ['HR.02', 'Personnel files', 'Dossiers du personnel', 'ملفات الموظفين', 'HR', 2, []],
-                ['HR.03', 'Training', 'Formation', 'التدريب', 'HR', 1, []],
-            ]],
-            ['FIN', 'Financial management', 'Gestion financière', 'الإدارة المالية', 'FIN', 1, [
-                ['FIN.01', 'Budget', 'Budget', 'الميزانية', 'FIN', 1, []],
-                ['FIN.02', 'Procurement', 'Achats', 'المشتريات', 'FIN', 1, [
-                    ['FIN.02.01', 'Tenders', 'Appels d\'offres', 'المناقصات', 'FIN', 1, []],
-                    ['FIN.02.02', 'Purchase orders and invoices', 'Bons de commande et factures', 'أوامر الشراء والفواتير', 'FIN', 1, []],
+                ['5300', 'Meter installation programme', 'Programme d\'installation des compteurs', 'برنامج تركيب العدادات', 'MTR', 0, null, [
+                    ['5310', 'Meter installation works', 'Travaux d\'installation', 'أعمال تركيب العدادات', 'MTR', 0, [1, 5, RetentionRule::DESTROY], []],
                 ]],
-                ['FIN.03', 'Accounting', 'Comptabilité', 'المحاسبة', 'FIN', 1, []],
-            ]],
-            ['LEG', 'Legal affairs', 'Affaires juridiques', 'الشؤون القانونية', 'LEG', 1, [
-                ['LEG.01', 'Contracts and agreements', 'Contrats et conventions', 'العقود والاتفاقيات', 'LEG', 1, []],
-                ['LEG.02', 'Litigation', 'Contentieux', 'المنازعات', 'LEG', 2, []],
-            ]],
-            ['OPS', 'Water supply operations', 'Exploitation du service de l\'eau', 'عمليات إمداد المياه', 'OPS', 0, [
-                ['OPS.01', 'Network maintenance', 'Maintenance du réseau', 'صيانة الشبكة', 'NET', 0, [
-                    ['OPS.01.01', 'Planned maintenance', 'Maintenance planifiée', 'الصيانة المجدولة', 'NET', 0, []],
-                    ['OPS.01.02', 'Incident repairs', 'Réparations d\'incidents', 'إصلاح الأعطال', 'NET', 0, []],
-                ]],
-                ['OPS.02', 'Water quality monitoring', 'Contrôle de la qualité de l\'eau', 'مراقبة جودة المياه', 'QUA', 0, []],
-                ['OPS.03', 'Meter installation programme', 'Programme d\'installation des compteurs', 'برنامج تركيب العدادات', 'MTR', 0, []],
-            ]],
-            ['REC', 'Records and information management', 'Gestion de l\'information et des records', 'إدارة الوثائق والمعلومات', 'REC', 1, [
-                ['REC.01', 'Records policy and procedures', 'Politique et procédures', 'السياسات والإجراءات', 'REC', 1, []],
-                ['REC.02', 'Classification and retention tools', 'Outils de classification et de conservation', 'أدوات التصنيف ومدد الحفظ', 'REC', 1, []],
             ]],
         ];
 
-        $nodes = [];
+        $nodes = ClassificationNode::query()->get()->keyBy('code')->all();
         $order = 0;
         $walk = function (array $items, ?ClassificationNode $parent) use (&$walk, &$nodes, &$order, $units) {
-            foreach ($items as [$code, $en, $fr, $ar, $unit, $conf, $children]) {
-                $node = $this->as('records.manager@demo.edrms', 1 + $order * 0.02, function () use ($code, $en, $fr, $ar, $unit, $conf, $parent, $units, &$order) {
-                    $level = $parent ? $parent->childLevel() : 'function';
+            foreach ($items as [$code, $en, $fr, $ar, $unit, $conf, $rule, $children]) {
+                $node = $this->as('records.manager@demo.edrms', 1 + $order * 0.02, function () use ($code, $en, $fr, $ar, $unit, $conf, $parent, $units, $rule) {
                     $node = ClassificationNode::query()->create([
-                        'parent_id' => $parent?->id, 'code' => $code, 'level' => $level,
+                        'parent_id' => $parent?->id, 'code' => $code, 'depth' => $parent ? $parent->depth + 1 : 1,
+                        'origin' => ClassificationNode::SPECIFIC,
                         'title_en' => $en, 'title_fr' => $fr, 'title_ar' => $ar,
-                        'org_unit_id' => $units[$unit]->id, 'confidentiality' => $conf, 'sort_order' => $order,
+                        'org_unit_id' => $units[$unit]->id, 'confidentiality' => $conf,
                     ]);
-                    $this->audit->record('classification.created', $node, ['code' => $code, 'level' => $level]);
+                    $this->audit->record('classification.created', $node, ['code' => $code, 'depth' => $node->depth]);
+                    if ($rule) {
+                        $node->retentionRule()->create([
+                            'rule_number' => '5.'.$code[1].'.'.$code[2], 'origin' => ClassificationNode::SPECIFIC,
+                            'org_unit_id' => $units[$unit]->id, 'primary_copy' => true,
+                            'active_years' => $rule[0], 'semi_active_years' => $rule[1], 'final_disposition' => $rule[2],
+                            'source' => 'Retention schedule of the authority (fictitious), approved by the NRAA',
+                        ]);
+                        $this->audit->record('retention.rule_created', $node, ['active_years' => $rule[0], 'semi_active_years' => $rule[1], 'final_disposition' => $rule[2]]);
+                    }
 
                     return $node;
                 });
@@ -186,13 +188,28 @@ class DemoSeeder extends Seeder
         };
         $walk($scheme, null);
 
-        $nodes['HR.01.02']->forceFill(['scope_note' => 'Interview grids, panel reports and scoring sheets. Applications themselves go under HR.01.01.'])->save();
-        $nodes['GOV.01.01']->forceFill(['description' => 'Agendas, minutes and resolutions of the board of directors.'])->save();
+        // English titles for the common headings used in the demonstration (the national scheme is in Arabic).
+        $english = [
+            '1211' => 'Board of directors meeting files', '1212' => 'Follow-up of board resolutions', '3/1116' => 'Chairing the board of directors',
+            '1831' => 'Procedures for creating and registering records', '2/2131' => 'Vacancy announcements', '3/2131' => 'Written tests and interviews',
+            '2511' => 'Preparing the training policy', '1481' => 'Tender announcements', '3613' => 'Purchase orders', '1751' => 'Maintenance contracts',
+            '2141' => 'Personnel file of a permanent employee', '1752' => 'Maintenance of IT equipment', '1/2413' => 'Sick leave of up to 7 days',
+            '3617' => 'Monthly bank reconciliations', '4431' => 'Vehicle documents', '4432' => 'Vehicle insurance',
+        ];
+        $this->as('records.manager@demo.edrms', 1.5, function () use ($english, $nodes) {
+            foreach ($english as $code => $title) {
+                if (isset($nodes[$code])) {
+                    $nodes[$code]->forceFill(['title_en' => $title])->save();
+                }
+            }
+            $this->audit->record('classification.translated', null, ['headings' => array_keys($english)], 'English titles');
+        });
 
         // The meter programme ended: its heading is closed, never deleted.
         $this->as('records.manager@demo.edrms', 125, function () use ($nodes) {
-            $nodes['OPS.03']->forceFill(['closed_at' => now(), 'closed_reason' => 'Programme completed; unit dissolved.'])->save();
-            $this->audit->record('classification.closed', $nodes['OPS.03'], ['reason' => 'Programme completed; unit dissolved.']);
+            $ids = $nodes['5300']->branchIds();
+            ClassificationNode::query()->whereIn('id', $ids)->update(['closed_at' => now(), 'closed_reason' => 'Programme completed; unit dissolved.']);
+            $this->audit->record('classification.closed', $nodes['5300'], ['reason' => 'Programme completed; unit dissolved.', 'headings' => count($ids)]);
         });
 
         return $nodes;
@@ -229,28 +246,28 @@ class DemoSeeder extends Seeder
     {
         // [key, heading, unit, title, confidentiality, opener, day opened, day closed|null]
         $folders = [
-            ['board', 'GOV.01.01', 'DG', 'Board of directors meetings, current year', 1, 'registry', 5, null],
-            ['policy', 'REC.01', 'REC', 'Records management policy', 1, 'records.manager', 6, null],
-            ['vacancy', 'HR.01.01', 'HR', 'Recruitment of a records officer', 2, 'agent.hr', 30, null],
-            ['interviews', 'HR.01.02', 'HR', 'Interviews for the records officer post', 2, 'head.hr', 60, null],
-            ['training', 'HR.03', 'HR', 'Training plan, current year', 1, 'agent.hr', 12, null],
-            ['tender', 'FIN.02.01', 'FIN', 'Tender for leak detection equipment', 1, 'agent.fin', 40, null],
-            ['invoices', 'FIN.02.02', 'FIN', 'Supplier invoices, first semester', 1, 'agent.fin', 15, 190],
-            ['contract', 'LEG.01', 'LEG', 'Maintenance contract with AquaServ LLC', 1, 'records.manager', 70, null],
-            ['planned', 'OPS.01.01', 'NET', 'Planned maintenance of the northern network', 0, 'agent.net', 20, null],
-            ['incident', 'OPS.01.02', 'NET', 'Burst main repair, Al Khuwair district', 0, 'agent.net', 95, 110],
-            ['meters', 'OPS.03', 'MTR', 'Meter installation, phase 1', 0, 'agent.net', 8, 118],
+            ['board', '1211', 'DG', 'Board of directors meetings, current year', 1, 'registry', 5, null],
+            ['policy', '1831', 'REC', 'Records management procedures manual', 1, 'records.manager', 6, null],
+            ['vacancy', '2/2131', 'HR', 'Recruitment of a records officer: vacancy', 2, 'agent.hr', 30, null],
+            ['interviews', '3/2131', 'HR', 'Recruitment of a records officer: tests and interviews', 2, 'head.hr', 60, null],
+            ['training', '2511', 'HR', 'Training policy, current year', 1, 'agent.hr', 12, null],
+            ['tender', '1481', 'FIN', 'Tender for leak detection equipment', 1, 'agent.fin', 40, null],
+            ['invoices', '3613', 'FIN', 'Purchase orders and invoices, first semester', 1, 'agent.fin', 15, 190],
+            ['contract', '1751', 'LEG', 'Maintenance contract with AquaServ LLC', 1, 'records.manager', 70, null],
+            ['personnel', '2141', 'HR', 'Personnel file: Youssef Mansour (fictitious)', 2, 'head.hr', 3, null],
+            ['planned', '5110', 'NET', 'Planned maintenance of the northern network', 0, 'agent.net', 20, null],
+            ['incident', '5120', 'NET', 'Burst main repair, Al Khuwair district', 0, 'agent.net', 95, 110],
+            ['meters', '5310', 'MTR', 'Meter installation, phase 1', 0, 'agent.net', 8, 118],
         ];
         $f = [];
         foreach ($folders as [$key, $heading, $unit, $title, $conf, $opener, $day, $closed]) {
             $f[$key] = $this->as($opener.'@demo.edrms', $day, function () use ($heading, $unit, $title, $conf, $nodes, $units) {
-                $prefix = $heading.'/'.now()->format('Y').'/';
-                $n = Folder::query()->where('reference', 'like', $prefix.'%')->count() + 1;
                 $folder = Folder::query()->create([
-                    'reference' => $prefix.str_pad((string) $n, 3, '0', STR_PAD_LEFT), 'title' => $title,
+                    'reference' => \App\Http\Controllers\FolderController::nextReference($nodes[$heading]), 'title' => $title,
                     'classification_node_id' => $nodes[$heading]->id, 'org_unit_id' => $units[$unit]->id,
                     'confidentiality' => $conf, 'opened_by' => Auth::id(), 'opened_on' => now()->toDateString(),
                 ]);
+                app(RetentionCalculator::class)->refresh($folder);
                 $this->audit->record('folder.opened', $folder, ['heading' => $heading]);
 
                 return $folder;
@@ -262,6 +279,8 @@ class DemoSeeder extends Seeder
             ['policy', 'POL', 'Records management policy, version 1.0', 'records.manager', 7, 'pdf', ['approved_by' => 'Director General', 'effective_date' => '+0'], 'records.manager', 1],
             ['policy', 'POL', 'Procedure for declaring records', 'records.manager', 9, 'pdf', ['approved_by' => 'Director General', 'effective_date' => '+0'], 'records.manager', 1],
             ['policy', 'REP', 'Records survey of the Finance unit', 'records.manager', 26, 'pdf', ['period' => 'Last two years'], null, 1],
+            ['personnel', 'LET', 'Appointment decision', 'agent.hr', 4, 'pdf', ['sender' => 'Director General', 'recipient' => 'Y. Mansour', 'reference' => 'DG/APP/2026/031'], 'head.hr', 2],
+            ['personnel', 'REP', 'Annual performance appraisal', 'head.hr', 180, 'pdf', ['period' => 'Last year'], 'head.hr', 2],
             ['board', 'MIN', 'Minutes of the board meeting of January', 'registry', 18, 'pdf', ['meeting_date' => '-2', 'chair' => 'Chairman of the board', 'attendees' => '7 directors, the Director General, the Board secretary'], 'records.manager', 1],
             ['board', 'MIN', 'Minutes of the board meeting of April', 'registry', 100, 'pdf', ['meeting_date' => '-3', 'chair' => 'Chairman of the board'], 'records.manager', 1],
             ['board', 'MIN', 'Draft minutes of the board meeting of July', 'registry', 190, 'rtf', ['meeting_date' => '-4'], null, 1],
@@ -330,7 +349,8 @@ class DemoSeeder extends Seeder
             if ($closed) {
                 $this->as('records.manager@demo.edrms', $closed, function () use ($f, $key) {
                     $f[$key]->forceFill(['closed_on' => now()->toDateString(), 'closed_by' => Auth::id()])->save();
-                    $this->audit->record('folder.closed', $f[$key]);
+                    app(RetentionCalculator::class)->refresh($f[$key]);
+                    $this->audit->record('folder.closed', $f[$key], ['disposition_due_on' => $f[$key]->disposition_due_on?->toDateString()]);
                 });
             }
         }
@@ -339,6 +359,98 @@ class DemoSeeder extends Seeder
             $result = $this->audit->verify();
             $this->audit->record('audit.verified', null, $result, 'Audit trail');
         });
+    }
+
+    /**
+     * Older paper folders, captured into the system when it went live, so
+     * that the disposition can be practised: some are due for destruction,
+     * one for review, one for transfer; one is under legal hold; one waits
+     * for its starting event; one destruction has already been carried out.
+     */
+    private function lifecycle(array $units, array $nodes, array $types): void
+    {
+        $calculator = app(RetentionCalculator::class);
+        // [key, heading, unit, title, confidentiality, opened, closed, event]
+        $legacy = [
+            ['it2017', '1752', 'ADM', 'Maintenance of IT equipment, 2017', 1, '2017-01-05', '2017-12-28', null],
+            ['it2018', '1752', 'ADM', 'Maintenance of IT equipment, 2018', 1, '2018-01-04', '2018-12-27', null],
+            ['sick2019', '1/2413', 'HR', 'Short sick leave certificates, 2019', 2, '2019-01-02', '2019-12-30', null],
+            ['resolutions', '1212', 'DG', 'Follow-up of board resolutions, 2010-2012', 1, '2010-02-01', '2012-12-20', null],
+            ['chair2016', '3/1116', 'DG', 'Chairing of the board of directors, 2016', 1, '2016-01-10', '2016-12-29', null],
+            ['bank2017', '3617', 'FIN', 'Monthly bank reconciliations, 2017', 1, '2017-01-31', '2017-12-31', null],
+            ['tanker', '4431', 'ADM', 'Vehicle file: water tanker truck 4521 AB', 0, '2009-03-15', '2019-06-30', '2019-06-30'],
+            ['tankerins', '4432', 'ADM', 'Insurance of the water tanker truck 4521 AB', 0, '2009-03-15', '2019-06-30', null],
+        ];
+        $f = [];
+        foreach ($legacy as [$key, $code, $unit, $title, $conf, $opened, $closed, $event]) {
+            $f[$key] = $this->as('records.manager@demo.edrms', 3 + count($f) * 0.05, function () use ($code, $unit, $title, $conf, $opened, $closed, $event, $nodes, $units, $calculator, $types) {
+                $year = substr($opened, 0, 4);
+                $n = Folder::query()->where('classification_node_id', $nodes[$code]->id)->whereYear('opened_on', $year)->count() + 1;
+                $folder = Folder::query()->create([
+                    'reference' => $code.'/'.$n.'/'.$year, 'title' => $title,
+                    'description' => 'Paper folder digitised and captured when the system went live.',
+                    'classification_node_id' => $nodes[$code]->id, 'org_unit_id' => $units[$unit]->id,
+                    'confidentiality' => $conf, 'opened_by' => Auth::id(), 'opened_on' => $opened, 'trigger_event_on' => $event,
+                ]);
+                $document = Document::query()->create([
+                    'uuid' => (string) Str::uuid(), 'identifier' => DocumentCapture::nextIdentifier(),
+                    'title' => 'Digitised content: '.$title, 'folder_id' => $folder->id, 'document_type_id' => $types['REP']->id,
+                    'org_unit_id' => $folder->org_unit_id, 'created_by' => Auth::id(), 'author' => 'Former registry',
+                    'document_date' => $closed, 'language' => 'en', 'confidentiality' => $conf,
+                    'metadata' => ['period' => substr($opened, 0, 4).'-'.substr($closed, 0, 4)],
+                    'description' => 'Fictitious document generated for the demonstration.',
+                ]);
+                [$path, $name] = $this->makeFile($document, 'pdf', 300 + $folder->id);
+                $this->capture->addVersion($document, $path, 'Digitisation', $name);
+                @unlink($path);
+                $document->forceFill(['status' => Document::RECORD, 'declared_at' => now(), 'declared_by' => Auth::id()])->save();
+                $folder->forceFill(['closed_on' => $closed, 'closed_by' => Auth::id()])->save();
+                $calculator->refresh($folder);
+                $this->audit->record('folder.migrated', $folder, ['opened_on' => $opened, 'closed_on' => $closed, 'disposition_due_on' => $folder->disposition_due_on?->toDateString()]);
+
+                return $folder;
+            });
+        }
+
+        // An external audit of 2017: the bank reconciliations must be kept until it ends.
+        $this->as('records.manager@demo.edrms', 140, function () use ($f) {
+            $hold = LegalHold::query()->create([
+                'reference' => LegalHold::nextReference(), 'title' => 'External audit of the 2017 accounts',
+                'reason' => 'Request of the (fictitious) State audit office, letter SAO/2026/118: keep every 2017 financial record until the audit report is final.',
+                'placed_by' => Auth::id(), 'placed_at' => now(),
+            ]);
+            $hold->folders()->attach($f['bank2017']->id);
+            $this->audit->record('hold.placed', $hold, ['folders' => [$f['bank2017']->reference]], $hold->reference);
+        });
+
+        // A destruction already carried out: prepared, approved with the NRAA reference, executed.
+        $service = app(DispositionService::class);
+        $batch = $this->as('records.manager@demo.edrms', 150, function () use ($f, $service) {
+            $batch = DispositionBatch::query()->create([
+                'reference' => DispositionBatch::nextReference(DispositionBatch::DESTRUCTION), 'type' => DispositionBatch::DESTRUCTION,
+                'justification' => 'Annual review: IT maintenance records whose retention expired.', 'created_by' => Auth::id(),
+            ]);
+            $this->audit->record('disposition.created', $batch, ['type' => $batch->type], $batch->reference);
+            $service->addFolders($batch, [$f['it2017']->id]);
+            $service->submit($batch, Auth::user());
+
+            return $batch;
+        });
+        $this->as('archivist@demo.edrms', 158, fn () => $service->approve($batch, Auth::user(), 'NRAA approval 2026/014 (fictitious)'));
+        $this->as('records.manager@demo.edrms', 160, fn () => $service->execute($batch->fresh(), Auth::user()));
+
+        // A second list, submitted and waiting for the archivist: an exercise for the class.
+        $this->as('records.manager@demo.edrms', 205, function () use ($f, $service) {
+            $batch = DispositionBatch::query()->create([
+                'reference' => DispositionBatch::nextReference(DispositionBatch::DESTRUCTION), 'type' => DispositionBatch::DESTRUCTION,
+                'justification' => 'Records of 2018-2019 whose retention expired.', 'created_by' => Auth::id(),
+            ]);
+            $this->audit->record('disposition.created', $batch, ['type' => $batch->type], $batch->reference);
+            $service->addFolders($batch, [$f['it2018']->id, $f['sick2019']->id]);
+            $service->submit($batch, Auth::user());
+        });
+
+        $this->as(null, 206, fn () => $this->audit->record('retention.refreshed', null, ['folders' => $calculator->refreshAll()], 'Retention schedule'));
     }
 
     /** @return array{0:string,1:string} temporary path and file name */

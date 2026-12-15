@@ -4,6 +4,9 @@ use App\Http\Controllers\AuditController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\ClassificationController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DispositionController;
+use App\Http\Controllers\LegalHoldController;
+use App\Http\Controllers\RetentionController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentTypeController;
 use App\Http\Controllers\FolderController;
@@ -40,6 +43,10 @@ Route::middleware('auth')->group(function () {
     Route::get('classification/export.csv', [ClassificationController::class, 'export'])->name('classification.export');
     Route::middleware('can:classification.manage')->group(function () {
         Route::get('classification/create', [ClassificationController::class, 'create'])->name('classification.create');
+        Route::get('classification/levels', [ClassificationController::class, 'levels'])->name('classification.levels');
+        Route::put('classification/levels', [ClassificationController::class, 'updateLevels'])->name('classification.levels.update');
+        Route::post('classification/import', [ClassificationController::class, 'import'])->name('classification.import');
+        Route::post('classification/import-nraa', [RetentionController::class, 'importNraa'])->name('classification.import-nraa');
         Route::post('classification', [ClassificationController::class, 'store'])->name('classification.store');
         Route::get('classification/{node}/edit', [ClassificationController::class, 'edit'])->name('classification.edit');
         Route::put('classification/{node}', [ClassificationController::class, 'update'])->name('classification.update');
@@ -48,12 +55,45 @@ Route::middleware('auth')->group(function () {
     });
     Route::get('classification/{node}', [ClassificationController::class, 'show'])->name('classification.show');
 
+    // M3 Retention schedule, legal holds and disposition
+    Route::get('retention', [RetentionController::class, 'index'])->name('retention.index');
+    Route::get('retention/export.csv', [RetentionController::class, 'export'])->name('retention.export');
+    Route::middleware('can:retention.manage')->group(function () {
+        Route::get('retention/{node}/edit', [RetentionController::class, 'edit'])->name('retention.edit');
+        Route::put('retention/{node}', [RetentionController::class, 'update'])->name('retention.update');
+        Route::delete('retention/{node}', [RetentionController::class, 'destroy'])->name('retention.destroy');
+    });
+    Route::middleware('can:disposition.view')->group(function () {
+        Route::get('holds', [LegalHoldController::class, 'index'])->name('holds.index');
+        Route::get('holds/create', [LegalHoldController::class, 'create'])->name('holds.create')->middleware('can:holds.manage');
+        Route::post('holds', [LegalHoldController::class, 'store'])->name('holds.store')->middleware('can:holds.manage');
+        Route::get('holds/{hold}', [LegalHoldController::class, 'show'])->name('holds.show');
+        Route::post('holds/{hold}/folders', [LegalHoldController::class, 'addFolders'])->name('holds.folders')->middleware('can:holds.manage');
+        Route::post('holds/{hold}/release', [LegalHoldController::class, 'release'])->name('holds.release')->middleware('can:holds.manage');
+
+        Route::get('disposition', [DispositionController::class, 'index'])->name('disposition.index');
+        Route::get('disposition/{batch}', [DispositionController::class, 'show'])->name('disposition.show');
+        Route::get('disposition/{batch}/certificate', [DispositionController::class, 'certificate'])->name('disposition.certificate');
+        Route::get('disposition/{batch}/package', [DispositionController::class, 'package'])->name('disposition.package')->middleware('can:disposition.execute');
+        Route::middleware('can:disposition.propose')->group(function () {
+            Route::post('disposition', [DispositionController::class, 'store'])->name('disposition.store');
+            Route::post('disposition/{batch}/folders', [DispositionController::class, 'addFolders'])->name('disposition.folders');
+            Route::delete('disposition/{batch}/items/{item}', [DispositionController::class, 'removeItem'])->name('disposition.items.destroy');
+            Route::post('disposition/{batch}/submit', [DispositionController::class, 'submit'])->name('disposition.submit');
+            Route::post('disposition/{batch}/cancel', [DispositionController::class, 'cancel'])->name('disposition.cancel');
+        });
+        Route::post('disposition/{batch}/approve', [DispositionController::class, 'approve'])->name('disposition.approve')->middleware('can:disposition.approve');
+        Route::post('disposition/{batch}/reject', [DispositionController::class, 'reject'])->name('disposition.reject')->middleware('can:disposition.approve');
+        Route::post('disposition/{batch}/execute', [DispositionController::class, 'execute'])->name('disposition.execute')->middleware('can:disposition.execute');
+    });
+
     // Folders (aggregations)
     Route::get('folders', [FolderController::class, 'index'])->name('folders.index');
     Route::get('folders/create', [FolderController::class, 'create'])->name('folders.create')->middleware('can:folders.create');
     Route::post('folders', [FolderController::class, 'store'])->name('folders.store')->middleware('can:folders.create');
     Route::get('folders/{folder}', [FolderController::class, 'show'])->name('folders.show');
     Route::post('folders/{folder}/close', [FolderController::class, 'close'])->name('folders.close');
+    Route::post('folders/{folder}/event', [FolderController::class, 'event'])->name('folders.event');
 
     // M4 Capture and declaration
     Route::get('documents', [DocumentController::class, 'index'])->name('documents.index');

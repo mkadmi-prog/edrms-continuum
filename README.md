@@ -8,14 +8,15 @@ EDRMS-Continuum applies ISO 15489-1:2016, MoReq2010 and the related standards (I
 
 The name refers to the records continuum model: document, record and archive are one flow, managed without a break from creation to final disposition.
 
-> Status: **Phase 1** (version 0.1.0). See the [roadmap](#roadmap).
+> Status: **Phase 2** (version 0.2.0). See the [roadmap](#roadmap).
 
-## What Phase 1 does
+## What it does
 
 | Module | Functions |
 | --- | --- |
 | M1 Organisation | Organisation chart of units (dissolved units are kept as producers), nominative list of users, roles, clearance levels, CSV import of a whole class |
-| M2 Classification scheme | Function › activity › transaction hierarchy, trilingual titles, scope notes, closing instead of deleting, CSV export |
+| M2 Classification scheme | Any depth with named levels (NRAA profile: صنف رئيسي › صنف فرعي › قسم رئيسي › قسم فرعي › تفريع), the **common scheme of the NRAA (Oman)** with its codes (1000–4000), organisation-specific functions from 5000, trilingual titles, closing instead of deleting, CSV import and export |
+| M3 Retention and disposition | **Common retention schedule of the NRAA** (1,231 rules), rules inherited down the scheme, active and semi-active periods from the closure or from an event, legal holds, destruction lists approved by another person with the authority's reference, destruction certificate, transfer package (OAIS) with SHA-256 manifest |
 | M4 Capture and declaration | Folders, upload, unique identifiers, document types with their own metadata, SHA-256 fixity, preservation-format check, versions of drafts, **declaration as record** (content and metadata fixed) |
 | M9 Security and evidence | Role, unit and clearance-based access, account lock-out, **append-only audit trail chained by SHA-256** with verification, fixity checks |
 | M12 Administration | Settings, document types, teaching mode, demonstration mode, hosting usage |
@@ -24,7 +25,7 @@ Record protection is enforced in the data model itself: no screen, import or scr
 
 ## Demonstration
 
-The seeder loads a fictitious organisation, the *Continuum Regional Water Authority*, with 10 units, 9 demo users, a 29-heading classification scheme, 7 document types, 11 folders, 24 documents and a realistic audit trail spread over several months. All names and documents are invented.
+The seeder loads a fictitious organisation, the *Continuum Regional Water Authority*, with 10 units and 9 demo users. It uses the NRAA common scheme and retention schedule, plus its own function 5000 (water supply operations). It has 7 document types, 20 folders (8 of them older paper folders whose retention has expired), a legal hold, an executed destruction, a list waiting for approval, and a realistic audit trail spread over several months. All names and documents are invented.
 
 Demo accounts (password `demo2026`): `records.manager@demo.edrms`, `archivist@demo.edrms`, `head.hr@demo.edrms`, `agent.hr@demo.edrms`, `agent.fin@demo.edrms`, `agent.net@demo.edrms`, `registry@demo.edrms`, `auditor@demo.edrms`, `student@demo.edrms`.
 
@@ -43,7 +44,7 @@ Laravel 12, Blade views, plain CSS (logical properties for right-to-left). Files
 ## Roadmap
 
 1. **Phase 1 – Foundation**: organisation, classification, capture and declaration, audit, administration ✔
-2. Phase 2 – Retention schedule, legal holds, disposition, document management, integrity
+2. **Phase 2 – Retention schedule, legal holds, disposition, open classification, NRAA scheme** ✔
 3. Phase 3 – Incoming/outgoing mail register, collaborative workflows
 4. Phase 4 – Search and reports, transfer to archives (OAIS SIP, SEDA, EAD3)
 5. Phase 5 – Full teaching mode, French and Arabic interfaces, practical-session guides
