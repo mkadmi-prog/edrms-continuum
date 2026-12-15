@@ -13,7 +13,7 @@
 
 return [
 
-    'version' => '0.4.0',
+    'version' => '0.4.1',
 
     /*
     | Identity of the software: names and author, shown on the sign-in page,

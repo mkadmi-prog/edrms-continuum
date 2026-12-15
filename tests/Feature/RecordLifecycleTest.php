@@ -126,4 +126,23 @@ class RecordLifecycleTest extends EdrmsTestCase
         $this->actingAs($agent)->post(route('documents.fixity', $document))->assertSessionHas('error');
         $this->assertFalse($document->currentVersion->refresh()->fixity_ok);
     }
+
+    public function test_a_pdf_can_be_previewed_inline_but_not_an_html_file(): void
+    {
+        $agent = $this->makeUser('agent', $this->hr);
+        $folder = $this->makeFolder($this->hr);
+        $this->actingAs($agent)->post(route('documents.store'), [
+            'folder_id' => $folder->id, 'title' => 'Scan', 'confidentiality' => 1, 'file' => $this->pdf(),
+        ]);
+        $document = \App\Models\Document::query()->latest('id')->firstOrFail();
+        $version = $document->versions()->firstOrFail();
+        $response = $this->actingAs($agent)->get(route('documents.view', [$document, $version]));
+        $response->assertOk();
+        $this->assertStringStartsWith('inline', $response->headers->get('Content-Disposition'));
+        $this->assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
+
+        $this->actingAs($agent)->post(route('documents.versions.store', $document), ['file' => \Illuminate\Http\UploadedFile::fake()->createWithContent('page.html', '<script>alert(1)</script>')]);
+        $html = $document->versions()->latest('version')->firstOrFail();
+        $this->actingAs($agent)->get(route('documents.view', [$document, $html]))->assertStatus(415);
+    }
 }

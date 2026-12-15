@@ -27,6 +27,9 @@
 
 <div class="grid grid-side">
     <div>
+        @if ($current && ! $current->destroyed_at)
+            @include('partials.preview', ['url' => route('documents.view', [$document, $current]), 'name' => $current->original_name, 'download' => route('documents.download', [$document, $current])])
+        @endif
         <div class="card">
             <h2>{{ __('Description') }} <x-norm key="metadata" /></h2>
             <dl class="meta">

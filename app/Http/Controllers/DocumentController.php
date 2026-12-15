@@ -194,6 +194,17 @@ class DocumentController extends Controller
         return DocumentCapture::disk()->download($version->stored_path, $version->original_name);
     }
 
+    /** Shows the file in the browser, inside the document page (PDF, images, text). */
+    public function view(Document $document, DocumentVersion $version): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $this->authorize('view', $document);
+        abort_unless($version->document_id === $document->id, 404);
+        abort_if($version->destroyed_at !== null, 410, __('This file was destroyed under an approved disposition.'));
+        $this->audit->record('document.content_viewed', $document, ['version' => $version->version]);
+
+        return \App\Support\Preview::response($version->stored_path, $version->original_name);
+    }
+
     public function fixity(Document $document): RedirectResponse
     {
         $this->authorize('view', $document);

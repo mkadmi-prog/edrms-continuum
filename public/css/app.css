@@ -54,20 +54,20 @@ code, .mono { font-family: "Cascadia Mono", Consolas, "SFMono-Regular", monospac
 .app { display: grid; grid-template-columns: var(--sidebar) 1fr; min-height: 100vh; }
 
 .sidebar {
-  background: #1d2a33;
+  background: var(--side-bg);
   color: #d9e1e5;
   padding: 1.1rem .9rem;
   position: sticky; top: 0; height: 100vh; overflow-y: auto;
 }
-.brand { display: flex; gap: .6rem; align-items: center; padding: .2rem .4rem 1rem; border-block-end: 1px solid #2f3e48; margin-block-end: .8rem; }
+.brand { display: flex; gap: .6rem; align-items: center; padding: .2rem .4rem 1rem; border-block-end: 1px solid var(--side-line); margin-block-end: .8rem; }
 .brand-mark { width: 34px; height: 34px; border-radius: 8px; background: var(--accent); display: grid; place-items: center; color: #fff; font-weight: 700; }
 .brand-name { font-weight: 700; color: #fff; line-height: 1.15; }
 .brand-sub { font-size: .75rem; color: #9fb0ba; }
 
 .nav-group { margin-block: .9rem .2rem; padding-inline: .5rem; font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: #8ea0ab; }
 .nav a { display: flex; align-items: center; gap: .55rem; padding: .45rem .6rem; border-radius: 6px; color: #d9e1e5; font-size: .93rem; }
-.nav a:hover { background: #26363f; text-decoration: none; }
-.nav a.active { background: #2b4350; color: #fff; box-shadow: inset 3px 0 0 #3fb6a8; }
+.nav a:hover { background: var(--side-hover); text-decoration: none; }
+.nav a.active { background: var(--side-active); color: #fff; box-shadow: inset 3px 0 0 #3fb6a8; }
 [dir="rtl"] .nav a.active { box-shadow: inset -3px 0 0 #3fb6a8; }
 .nav .soon { margin-inline-start: auto; font-size: .68rem; color: #7f919b; border: 1px solid #3a4a54; border-radius: 99px; padding: 0 .4rem; }
 .nav .disabled { opacity: .55; pointer-events: none; }
@@ -186,7 +186,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #8fd1c8; outline-
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; padding: .48rem .9rem; border-radius: 6px; border: 1px solid var(--line-strong); background: #fff; color: var(--ink); font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .btn:hover { background: #f3f2ee; text-decoration: none; }
 .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.btn-primary:hover { background: #0b5a52; }
+.btn-primary:hover { background: var(--brand-dark, #0b5a52); }
 .btn-record { background: var(--record); border-color: var(--record); color: #fff; }
 .btn-record:hover { background: #643c0e; }
 .btn-danger { color: var(--danger); border-color: #e6b9b3; }
@@ -210,7 +210,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #8fd1c8; outline-
 
 /* ---------- Login ---------- */
 
-.login-page { min-height: 100vh; display: grid; place-items: center; padding: 1.5rem; background: linear-gradient(160deg, #1d2a33 0%, #23404a 55%, #0e6b62 100%); }
+.login-page { min-height: 100vh; display: grid; place-items: center; padding: 1.5rem; background: linear-gradient(160deg, var(--side-bg) 0%, var(--side-mid) 55%, var(--brand) 100%); }
 .login-card { width: min(420px, 100%); background: #fff; border-radius: 12px; padding: 2rem; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
 .login-card .brand { border: 0; padding: 0 0 1.2rem; }
 .login-card .brand-name { color: var(--ink); font-size: 1.15rem; }
@@ -254,7 +254,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #8fd1c8; outline-
 /* Identity: logo, signature, sign-in page. */
 .logo { flex: none; display: block; }
 .sidebar .logo { border-radius: 50%; }
-.signature { display: flex; gap: .5rem; align-items: center; margin-block-start: 1.2rem; padding: .7rem .4rem 0; border-block-start: 1px solid #2f3e48; color: #9fb0ba; font-size: .72rem; line-height: 1.35; text-decoration: none; }
+.signature { display: flex; gap: .5rem; align-items: center; margin-block-start: 1.2rem; padding: .7rem .4rem 0; border-block-start: 1px solid var(--side-line); color: #9fb0ba; font-size: .72rem; line-height: 1.35; text-decoration: none; }
 .signature:hover { color: #fff; }
 .brand-sub[lang=ar] { font-size: .74rem; line-height: 1.35; font-family: "Noto Naskh Arabic", "Noto Sans Arabic", Tahoma, sans-serif; color: #d9c29a; }
 .login-card .brand-sub[lang=ar] { color: #8a5a1c; font-weight: 600; }
@@ -334,3 +334,26 @@ ol.steps li { margin-bottom: .5rem; }
 ol.steps li.st-approved::marker { color: #216b3a; } ol.steps li.st-rejected::marker { color: #a42a2a; } ol.steps li.st-pending { font-weight: 500; }
 .mail-kpi .step { grid-template-columns: 1fr; }
 table.register { font-size: .85rem; }
+
+/* One colour identity per language (as on mkadmi.tn): English teal and
+   copper, French navy blue and gold, Arabic deep emerald green and gold. */
+:root, html[lang="en"] {
+  --side-bg: #1d2a33; --side-mid: #23404a; --side-line: #2f3e48; --side-hover: #26363f; --side-active: #2b4350;
+}
+html[lang="fr"] {
+  --brand: #1f3f73; --brand-dark: #152d55; --brand-green: #3c6fb0; --copper: #b8892b; --copper-soft: #f6eed9;
+  --accent: #1f3f73; --accent-soft: #e6edf7;
+  --side-bg: #18233a; --side-mid: #1f3358; --side-line: #2b3a57; --side-hover: #22304d; --side-active: #2a3d63;
+}
+html[lang="ar"] {
+  --brand: #0b5d45; --brand-dark: #07432f; --brand-green: #1b8a5a; --copper: #b8913a; --copper-soft: #f5edd6;
+  --accent: #0b5d45; --accent-soft: #e2f1ea;
+  --side-bg: #10261f; --side-mid: #143a2e; --side-line: #24403a; --side-hover: #183229; --side-active: #1f4437;
+}
+html[lang="fr"] thead th { background: #eef2f9; }
+html[lang="ar"] thead th { background: #eaf4ef; }
+html[lang="fr"] .t-teal, html[lang="ar"] .t-teal { --c: var(--brand); }
+.preview iframe { width: 100%; height: 640px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.preview iframe.text { height: 360px; }
+.preview img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; display: block; margin-inline: auto; }
+.linkish { background: none; border: 0; padding: 0 .3rem; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; }

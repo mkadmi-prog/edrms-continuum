@@ -189,6 +189,15 @@ class MailController extends Controller
         return DocumentCapture::disk()->download($mail->attachment_path, $mail->attachment_name);
     }
 
+    public function view(Request $request, MailItem $mail): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $this->authorizeView($request->user(), $mail);
+        abort_unless($mail->attachment_path && DocumentCapture::disk()->exists($mail->attachment_path), 404);
+        $this->audit->record('mail.attachment_viewed', $mail, [], $mail->label());
+
+        return \App\Support\Preview::response($mail->attachment_path, $mail->attachment_name);
+    }
+
     /** The register itself, to print: one line per mail, in number order. */
     public function register(Request $request): View
     {

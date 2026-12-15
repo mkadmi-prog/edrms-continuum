@@ -28,6 +28,12 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+    // Each user may hide or show the § explanations for himself or herself, for the session.
+    Route::post('/teaching-mode', function (\Illuminate\Http\Request $request) {
+        $request->session()->put('hide_norms', ! $request->session()->get('hide_norms', false));
+
+        return back();
+    })->name('teaching-mode');
     Route::get('/', DashboardController::class)->name('dashboard');
 
     // M1 Organisation
@@ -65,6 +71,7 @@ Route::middleware('auth')->group(function () {
     Route::get('mail/register', [MailController::class, 'register'])->name('mail.register');
     Route::get('mail/{mail}', [MailController::class, 'show'])->name('mail.show');
     Route::get('mail/{mail}/attachment', [MailController::class, 'attachment'])->name('mail.attachment');
+    Route::get('mail/{mail}/view', [MailController::class, 'view'])->name('mail.view');
     Route::post('mail/{mail}/route', [MailController::class, 'route'])->name('mail.route');
     Route::post('mail/{mail}/take', [MailController::class, 'take'])->name('mail.take');
     Route::post('mail/{mail}/file', [MailController::class, 'file'])->name('mail.file');
@@ -135,6 +142,7 @@ Route::middleware('auth')->group(function () {
     Route::post('documents/{document}/versions', [DocumentController::class, 'addVersion'])->name('documents.versions.store');
     Route::post('documents/{document}/declare', [DocumentController::class, 'declare'])->name('documents.declare');
     Route::get('documents/{document}/versions/{version}/download', [DocumentController::class, 'download'])->name('documents.download');
+    Route::get('documents/{document}/versions/{version}/view', [DocumentController::class, 'view'])->name('documents.view');
     Route::post('documents/{document}/fixity', [DocumentController::class, 'fixity'])->name('documents.fixity');
 
     // M9 Audit trail

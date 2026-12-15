@@ -3,6 +3,7 @@
     $dir = config("edrms.locales.$locale.dir", 'ltr');
     $user = auth()->user();
     $pedago = \App\Models\Setting::flag('pedagogical_mode');
+    $pedagoHidden = session('hide_norms', false);
     $is = fn (string ...$patterns) => request()->routeIs(...$patterns) ? 'active' : '';
 @endphp
 <!DOCTYPE html>
@@ -87,7 +88,15 @@
         </header>
 
         @if ($pedago)
-            <div class="pedago-strip">{{ __('Teaching mode is on: the § badges explain which standard each function applies.') }}</div>
+            <div class="pedago-strip">
+                @if ($pedagoHidden)
+                    {{ __('The § explanations are hidden for you.') }}
+                    <form method="post" action="{{ route('teaching-mode') }}" class="inline">@csrf<button class="linkish">{{ __('Show them') }}</button></form>
+                @else
+                    {{ __('Teaching mode is on: the § badges explain which standard each function applies.') }}
+                    <form method="post" action="{{ route('teaching-mode') }}" class="inline">@csrf<button class="linkish">{{ __('Hide them for me') }}</button></form>
+                @endif
+            </div>
         @endif
 
         <main class="content">

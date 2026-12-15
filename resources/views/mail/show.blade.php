@@ -37,6 +37,9 @@
                 @if ($mail->closing_note)<dt>{{ __('Closed') }}</dt><dd>{{ $mail->closed_at?->format('Y-m-d') }} — {{ $mail->closing_note }}</dd>@endif
             </dl>
         </div>
+        @if ($mail->attachment_path)
+            @include('partials.preview', ['url' => route('mail.view', $mail), 'name' => $mail->attachment_name, 'download' => route('mail.attachment', $mail)])
+        @endif
         <div class="card">
             <h2>{{ __('Routing history') }}</h2>
             <ul class="events">
