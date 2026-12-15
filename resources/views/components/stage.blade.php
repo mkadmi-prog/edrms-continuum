@@ -1,7 +1,7 @@
 @props(['folder'])
 @php($stage = $folder->stage())
 <span class="stage stage-{{ $stage }}">{{ __(match ($stage) {
-    'active' => 'Active',
+    'active' => 'Current',
     'semi_active' => 'Semi-active',
     'due' => 'Due for disposition',
     'awaiting_event' => 'Awaiting event',

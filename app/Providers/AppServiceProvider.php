@@ -44,6 +44,16 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if (env('EDRMS_LOG_MISSING_TRANSLATIONS')) {
+            app('translator')->handleMissingKeysUsing(function ($key, $replace, $locale) {
+                if (in_array($locale, ['fr', 'ar'], true) && ! str_contains($key, '.')) {
+                    file_put_contents(storage_path('logs/missing-'.$locale.'.txt'), $key."\n", FILE_APPEND);
+                }
+
+                return $key;
+            });
+        }
+
         if ($this->app->environment('production')) {
             URL::forceScheme('https');
         }

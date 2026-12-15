@@ -10,7 +10,7 @@ EDRMS-Continuum applies ISO 15489-1:2016, MoReq2010 and the related standards (I
 
 The name refers to the records continuum model: document, record and archive are one flow, managed without a break from creation to final disposition.
 
-> Status: **Phase 2** (version 0.2.0). See the [roadmap](#roadmap).
+> Status: **Phase 2** (version 0.3.0). See the [roadmap](#roadmap).
 
 ## What it does
 
@@ -49,7 +49,7 @@ Laravel 12, Blade views, plain CSS (logical properties for right-to-left). Files
 2. **Phase 2 – Retention schedule, legal holds, disposition, open classification, NRAA scheme** ✔
 3. Phase 3 – Incoming/outgoing mail register, collaborative workflows
 4. Phase 4 – Search and reports, transfer to archives (OAIS SIP, SEDA, EAD3)
-5. Phase 5 – Full teaching mode, French and Arabic interfaces, practical-session guides
+5. Phase 5 – Full teaching mode, practical-session guides (complete French and Arabic interfaces: done in 0.3.0 ✔)
 
 The normative references are listed in [docs/compliance-matrix.md](docs/compliance-matrix.md).
 
@@ -62,6 +62,6 @@ Licensed under the **GNU Affero General Public License v3.0** (see `LICENSE`): a
 
 ## How to cite
 
-Mkadmi, A. (2026). *EDRMS-Continuum: نظام إدارة المستندات والوثائق الرقمية* (Version 0.2.1) [Computer software]. https://github.com/mkadmi-prog/edrms-continuum
+Mkadmi, A. (2026). *EDRMS-Continuum: نظام إدارة المستندات والوثائق الرقمية* (Version 0.3.0) [Computer software]. https://github.com/mkadmi-prog/edrms-continuum
 
 GitHub's "Cite this repository" button gives the same reference in APA and BibTeX (from `CITATION.cff`).

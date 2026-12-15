@@ -58,7 +58,7 @@
         @if ($rule && $rule->isEventBased() && ! $folder->isDisposed() && auth()->user()->can('folders.close'))
             <form method="post" action="{{ route('folders.event', $folder) }}" class="row">@csrf
                 <div class="field"><label for="trigger_event_on">{{ __('Date of the event') }}</label><input id="trigger_event_on" type="date" name="trigger_event_on" value="{{ $folder->trigger_event_on?->toDateString() }}" max="{{ now()->toDateString() }}" required></div>
-                <div class="field"><label>&nbsp;</label><button class="btn">{{ __('Record') }}</button></div>
+                <div class="field"><label>&nbsp;</label><button class="btn">{{ __('Save the date') }}</button></div>
             </form>
         @endif
     </div>
