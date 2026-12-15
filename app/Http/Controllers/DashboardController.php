@@ -27,6 +27,13 @@ class DashboardController extends Controller
                 'units' => OrgUnit::query()->whereNull('dissolved_on')->count(),
                 'users' => User::query()->where('is_active', true)->count(),
             ],
+            'cycle' => [
+                'drafts' => (clone $documents)->where('status', Document::DRAFT)->count(),
+                'records' => (clone $documents)->where('status', Document::RECORD)->count(),
+                'closed' => Folder::query()->visibleTo($user)->whereNotNull('closed_on')->whereNull('disposition_status')->count(),
+                'due' => Folder::query()->visibleTo($user)->due()->count(),
+                'disposed' => Folder::query()->visibleTo($user)->whereNotNull('disposition_status')->count(),
+            ],
             'myDrafts' => Document::query()->visibleTo($user)
                 ->where('status', Document::DRAFT)->where('created_by', $user->id)
                 ->latest('id')->limit(5)->get(),
