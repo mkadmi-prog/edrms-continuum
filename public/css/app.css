@@ -310,3 +310,27 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #8fd1c8; outline-
 .card-accent.green { border-top-color: var(--brand-green); }
 .card h2, .card h3 { color: var(--brand-dark); }
 thead th { background: #eef6f4; }
+
+/* Mail and workflows */
+.soon.hot { background: var(--copper); color: #fff; border-color: var(--copper); }
+.dir { font-size: .68rem; font-weight: 700; padding: 0 .35rem; border-radius: 4px; vertical-align: middle; }
+.dir-in { background: #e6eef8; color: #2d5a8f; } .dir-out { background: var(--copper-soft); color: #8a5a1c; }
+.mail-registered { background: #e6eef8; color: #2d5a8f; } .mail-assigned, .mail-pending { background: #fff3d6; color: #7a5a00; }
+.mail-in_progress { background: #e3f1ee; color: var(--brand); } .mail-answered, .mail-sent { background: #e4f3e8; color: #216b3a; }
+.mail-closed, .mail-cancelled { background: #eee; color: #555; } .mail-overdue { background: #a42a2a; color: #fff; }
+.prio-urgent { background: #fbe4e1; color: #8f2a1d; } .prio-very_urgent { background: #8f2a1d; color: #fff; }
+.overdue-row td:first-child { box-shadow: inset 3px 0 0 #a42a2a; }
+.danger { color: #a42a2a; font-weight: 600; }
+.wf-running { background: #fff3d6; color: #7a5a00; } .wf-approved { background: #e4f3e8; color: #216b3a; }
+.wf-rejected { background: #fbe4e1; color: #8f2a1d; } .wf-cancelled { background: #eee; color: #555; }
+.action-review { background: #e6eef8; color: #2d5a8f; } .action-approve { background: #e3f1ee; color: var(--brand); } .action-sign { background: var(--copper-soft); color: #8a5a1c; }
+.task { padding: .8rem 0; border-block-end: 1px solid var(--line); }
+.task:last-child { border: 0; }
+.task-head { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.task-form { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
+.task-form input { flex: 1; min-width: 180px; }
+ol.steps { padding-inline-start: 1.2rem; margin: .4rem 0; }
+ol.steps li { margin-bottom: .5rem; }
+ol.steps li.st-approved::marker { color: #216b3a; } ol.steps li.st-rejected::marker { color: #a42a2a; } ol.steps li.st-pending { font-weight: 500; }
+.mail-kpi .step { grid-template-columns: 1fr; }
+table.register { font-size: .85rem; }

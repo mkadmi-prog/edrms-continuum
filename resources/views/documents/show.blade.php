@@ -96,6 +96,9 @@
                 @endcan
             </div>
         @endif
+        @if ($document->isDraft() || $document->workflows()->exists())
+            @include('workflow._document-panel')
+        @endif
         <div class="card">
             <h3>{{ __('History of this document') }} <x-norm key="audit" /></h3>
             <ul class="events">

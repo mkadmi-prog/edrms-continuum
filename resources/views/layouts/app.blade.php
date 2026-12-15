@@ -38,8 +38,11 @@
                 <a href="{{ route('disposition.index') }}" class="{{ $is('disposition.*') }}">{{ __('Disposition') }}@php($dueCount = \App\Models\Folder::query()->due()->count())@if ($dueCount) <span class="soon">{{ $dueCount }}</span>@endif</a>
                 <a href="{{ route('holds.index') }}" class="{{ $is('holds.*') }}">{{ __('Legal holds') }}</a>
             @endcan
-            <a class="disabled">{{ __('Mail register') }} <span class="soon">{{ __('phase') }} 3</span></a>
-            <a class="disabled">{{ __('Workflows') }} <span class="soon">{{ __('phase') }} 3</span></a>
+            <div class="nav-group">{{ __('Mail and workflows') }}</div>
+            @php($taskCount = \App\Models\WorkflowTask::query()->for($user)->count())
+            <a href="{{ route('workflow.tasks') }}" class="{{ $is('workflow.tasks') }}">{{ __('My tasks') }}@if ($taskCount) <span class="soon hot">{{ $taskCount }}</span>@endif</a>
+            @php($overdue = \App\Models\MailItem::query()->visibleTo($user)->overdue()->count())
+            <a href="{{ route('mail.index') }}" class="{{ $is('mail.*') }}">{{ __('Mail register') }}@if ($overdue) <span class="soon hot" title="{{ __('Overdue replies') }}">{{ $overdue }}</span>@endif</a>
 
             @if ($user->can('org.manage') || $user->can('users.manage'))
                 <div class="nav-group">{{ __('Organisation') }}</div>
@@ -53,9 +56,10 @@
             @endcan
             <a href="{{ route('audit.mine') }}" class="{{ $is('audit.mine') }}">{{ __('My activity') }}</a>
 
-            @if ($user->can('doctypes.manage') || $user->can('settings.manage'))
+            @if ($user->can('doctypes.manage') || $user->can('settings.manage') || $user->can('workflow.manage'))
                 <div class="nav-group">{{ __('Administration') }}</div>
                 @can('doctypes.manage')<a href="{{ route('document-types.index') }}" class="{{ $is('document-types.*') }}">{{ __('Document types') }}</a>@endcan
+                @can('workflow.manage')<a href="{{ route('workflow.templates') }}" class="{{ $is('workflow.templates*') }}">{{ __('Approval circuits') }}</a>@endcan
                 @can('settings.manage')<a href="{{ route('settings.edit') }}" class="{{ $is('settings.*') }}">{{ __('Settings') }}</a>@endcan
             @endif
         </nav>

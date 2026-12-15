@@ -13,7 +13,7 @@
 
 return [
 
-    'version' => '0.3.0',
+    'version' => '0.4.0',
 
     /*
     | Identity of the software: names and author, shown on the sign-in page,
@@ -103,6 +103,9 @@ return [
         'audit.view' => ['admin', 'records_manager', 'auditor'],
         'audit.verify' => ['admin', 'records_manager', 'auditor'],
         'retention.manage' => ['admin', 'records_manager'],
+        'mail.register' => ['admin', 'records_manager', 'registry_clerk'],
+        'mail.view_all' => ['admin', 'records_manager', 'registry_clerk', 'auditor'],
+        'workflow.manage' => ['admin', 'records_manager'],
         'holds.manage' => ['admin', 'records_manager', 'archivist'],
         'disposition.view' => ['admin', 'records_manager', 'archivist', 'auditor', 'observer'],
         'disposition.propose' => ['admin', 'records_manager'],
@@ -145,6 +148,16 @@ return [
     /*
     | Final disposition codes of the retention schedule (NRAA notation).
     */
+    /*
+    | Mail register (M5): numbering, channels, priorities with the default time
+    | allowed for a reply, and routing instructions.
+    */
+    'mail' => [
+        'channels' => ['post', 'email', 'hand', 'fax', 'portal', 'internal'],
+        'priorities' => ['normal' => 14, 'urgent' => 5, 'very_urgent' => 2],
+        'instructions' => ['action', 'reply', 'opinion', 'information'],
+    ],
+
     'dispositions' => [
         'permanent' => ['en' => 'Permanent (transfer to the national archives)', 'fr' => 'Conservation définitive (versement)', 'ar' => 'حفظ دائم', 'abbr' => 'ح.د'],
         'review' => ['en' => 'Review / selection', 'fr' => 'Tri / sélection', 'ar' => 'انتقاء', 'abbr' => 'إن'],

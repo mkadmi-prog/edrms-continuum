@@ -18,6 +18,8 @@ class Document extends Model
     /** Content destroyed under an approved disposition; the metadata stub remains. */
     public const DESTROYED = 'destroyed';
 
+    protected $attributes = ['status' => self::DRAFT];
+
     protected $fillable = [
         'uuid', 'identifier', 'title', 'description', 'folder_id', 'document_type_id',
         'org_unit_id', 'created_by', 'author', 'document_date', 'language', 'keywords',
@@ -91,6 +93,16 @@ class Document extends Model
     public function isRecord(): bool
     {
         return $this->status === self::RECORD;
+    }
+
+    public function workflows(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(WorkflowInstance::class)->latest('id');
+    }
+
+    public function hasRunningWorkflow(): bool
+    {
+        return $this->workflows()->where('status', 'running')->exists();
     }
 
     public function isDraft(): bool

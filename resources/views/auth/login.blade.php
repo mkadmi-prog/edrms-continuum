@@ -66,7 +66,7 @@
 
         <div class="credit">
             <div dir="rtl" lang="ar">تصميم وتطوير <a href="{{ config('edrms.product.author_url') }}" target="_blank" rel="noopener">{{ config('edrms.product.author_ar') }}</a></div>
-            <div>{{ __('Designed and developed by') }} {{ config('edrms.product.author') }} · <a href="{{ route('about') }}">{{ __('About') }}</a> · v{{ config('edrms.version') }}</div>
+            <div>@if (app()->getLocale() !== 'ar'){{ __('Designed and developed by') }} {{ config('edrms.product.author') }} · @endif<a href="{{ route('about') }}">{{ __('About') }}</a> · v{{ config('edrms.version') }}</div>
         </div>
     </div>
 </div>

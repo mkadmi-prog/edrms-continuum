@@ -159,25 +159,11 @@ class DocumentController extends Controller
     {
         $this->authorize('declare', $document);
 
-        $missing = collect($document->type?->fieldDefinitions() ?? [])
-            ->filter(fn ($f) => $f['required'] && blank($document->metadata[$f['key']] ?? null))
-            ->pluck('label');
-        if ($missing->isNotEmpty() || blank($document->document_date)) {
-            return back()->with('error', __('Complete the mandatory metadata before declaring: :fields', [
-                'fields' => $missing->when(blank($document->document_date), fn ($c) => $c->push(__('Document date')))->implode(', '),
-            ]))->with('norm', 'metadata');
+        $missing = $this->capture->missingForDeclaration($document);
+        if ($missing) {
+            return back()->with('error', __('Complete the mandatory metadata before declaring: :fields', ['fields' => implode(', ', $missing)]))->with('norm', 'metadata');
         }
-
-        $version = $document->currentVersion;
-        $document->forceFill([
-            'status' => Document::RECORD,
-            'declared_at' => now(),
-            'declared_by' => $request->user()->id,
-        ])->save();
-        $this->audit->record('document.declared_record', $document, [
-            'version' => $version->version,
-            'sha256' => $version->sha256,
-        ]);
+        $this->capture->declare($document, $request->user());
 
         return back()->with('status', __(':id is now a record.', ['id' => $document->identifier]))->with('norm', 'declare');
     }

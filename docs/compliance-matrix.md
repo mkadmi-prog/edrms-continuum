@@ -20,3 +20,5 @@ Each requirement is linked to its standard, the module that applies it, and the 
 | 14 | Search results never expose unauthorised records | MoReq2010 searching and reporting | M10 | 1 (basic) / 4 | Partial | `AccessControlTest` |
 | 15 | Records export with their metadata in an OAIS package | MoReq2010 export; ISO 14721 | M11 | 2 (transfer) / 4 | Partial | `RetentionDispositionTest` (transfer package with SHA-256 manifest) |
 | 16 | The classification scheme accepts any depth; the national common scheme keeps its codes; specific functions start at 5000 | ISO 15489-1:2016 (8.3); NRAA classification scheme (2012) | M2 | 2 | Done | `RetentionDispositionTest` |
+| 17 | Every incoming and outgoing letter is registered once with a unique number and date, then filed in the folder of its matter | ISO 15489-1:2016 (9.3); Oman executive regulation of law 60/2007 (art. 8-9) | M5 | 3 | Done | `MailWorkflowTest` |
+| 18 | Approval circuits trace every decision; the approved content cannot change during the circuit; no one approves his or her own submission | ISO 15489-1:2016 (8.4); ISO 16175-1:2020 | M6 | 3 | Done | `MailWorkflowTest` |

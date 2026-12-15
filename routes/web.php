@@ -6,6 +6,8 @@ use App\Http\Controllers\ClassificationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DispositionController;
 use App\Http\Controllers\LegalHoldController;
+use App\Http\Controllers\MailController;
+use App\Http\Controllers\WorkflowController;
 use App\Http\Controllers\RetentionController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentTypeController;
@@ -55,6 +57,32 @@ Route::middleware('auth')->group(function () {
         Route::post('classification/{node}/reopen', [ClassificationController::class, 'reopen'])->name('classification.reopen');
     });
     Route::get('classification/{node}', [ClassificationController::class, 'show'])->name('classification.show');
+
+    // M5 Mail register
+    Route::get('mail', [MailController::class, 'index'])->name('mail.index');
+    Route::get('mail/create', [MailController::class, 'create'])->name('mail.create');
+    Route::post('mail', [MailController::class, 'store'])->name('mail.store');
+    Route::get('mail/register', [MailController::class, 'register'])->name('mail.register');
+    Route::get('mail/{mail}', [MailController::class, 'show'])->name('mail.show');
+    Route::get('mail/{mail}/attachment', [MailController::class, 'attachment'])->name('mail.attachment');
+    Route::post('mail/{mail}/route', [MailController::class, 'route'])->name('mail.route');
+    Route::post('mail/{mail}/take', [MailController::class, 'take'])->name('mail.take');
+    Route::post('mail/{mail}/file', [MailController::class, 'file'])->name('mail.file');
+    Route::post('mail/{mail}/close', [MailController::class, 'close'])->name('mail.close');
+    Route::post('mail/{mail}/dispatch', [MailController::class, 'dispatch'])->name('mail.dispatch');
+
+    // M6 Workflows
+    Route::get('tasks', [WorkflowController::class, 'tasks'])->name('workflow.tasks');
+    Route::post('documents/{document}/workflow', [WorkflowController::class, 'start'])->name('workflow.start');
+    Route::post('workflow-tasks/{task}/decide', [WorkflowController::class, 'decide'])->name('workflow.decide');
+    Route::post('workflows/{instance}/cancel', [WorkflowController::class, 'cancel'])->name('workflow.cancel');
+    Route::middleware('can:workflow.manage')->group(function () {
+        Route::get('circuits', [WorkflowController::class, 'templates'])->name('workflow.templates');
+        Route::get('circuits/create', [WorkflowController::class, 'edit'])->name('workflow.templates.create');
+        Route::post('circuits', [WorkflowController::class, 'save'])->name('workflow.templates.store');
+        Route::get('circuits/{template}/edit', [WorkflowController::class, 'edit'])->name('workflow.templates.edit');
+        Route::put('circuits/{template}', [WorkflowController::class, 'save'])->name('workflow.templates.update');
+    });
 
     // M3 Retention schedule, legal holds and disposition
     Route::get('retention', [RetentionController::class, 'index'])->name('retention.index');

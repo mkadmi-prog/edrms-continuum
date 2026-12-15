@@ -90,4 +90,25 @@ class DocumentCapture
 
         return $ok;
     }
+
+    /** Labels of the mandatory metadata still missing before declaration. */
+    public function missingForDeclaration(Document $document): array
+    {
+        $missing = collect($document->type?->fieldDefinitions() ?? [])
+            ->filter(fn ($f) => $f['required'] && blank($document->metadata[$f['key']] ?? null))
+            ->pluck('label');
+        if (blank($document->document_date)) {
+            $missing->push(__('Document date'));
+        }
+
+        return $missing->values()->all();
+    }
+
+    /** Declares the document as a record: content and metadata are fixed from now on. */
+    public function declare(Document $document, \App\Models\User $by): void
+    {
+        $version = $document->currentVersion;
+        $document->forceFill(['status' => Document::RECORD, 'declared_at' => now(), 'declared_by' => $by->id])->save();
+        $this->audit->record('document.declared_record', $document, ['version' => $version?->version, 'sha256' => $version?->sha256]);
+    }
 }

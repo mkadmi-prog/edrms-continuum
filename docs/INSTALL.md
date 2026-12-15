@@ -81,6 +81,13 @@ php artisan config:cache && php artisan route:cache && php artisan view:cache
 `config:cache` must be run again after every update: the cached configuration
 does not contain the settings of the new version until it is rebuilt.
 
+### From 0.3 to 0.4 (mail register and approval circuits)
+
+1. Pull the new version (Deployment › Deploy).
+2. `php artisan migrate --force` (adds the mail and workflow tables).
+3. Demonstration installation: `php artisan edrms:demo-reset --force` (adds the Director General account, letters and circuits).
+4. `php artisan config:cache`
+
 ### From 0.1 to 0.2 (retention schedule and disposition)
 
 1. Pull the new version.

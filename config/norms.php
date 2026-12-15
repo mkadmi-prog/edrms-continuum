@@ -133,4 +133,18 @@ return array (
     'fr' => 'Les records à valeur permanente sont versés sous forme de paquet (SIP) : les fichiers, leurs métadonnées et un manifeste d\'empreintes SHA-256, pour que le service d\'archives vérifie que rien n\'a été altéré.',
     'ar' => 'تُرحَّل الوثائق ذات القيمة الدائمة في حزمة إيداع: الملفات وبياناتها الوصفية وقائمة ببصمات SHA-256، حتى يتحقق الأرشيف من أن شيئًا لم يتغير أثناء النقل.',
   ],
+  'mail' => 
+  [
+    'ref' => 'ISO 15489-1:2016 §9.3 (registration) · Oman executive regulation of law 60/2007, art. 8-9 · NRAA procedures guide (2010) §3.1',
+    'en' => 'Every letter received or sent is registered once: a unique number, the date, the correspondent and the subject. It is routed to the unit in charge, its reply is followed against a due date, and it is filed in the folder of its matter, where it becomes a document like any other.',
+    'fr' => 'Chaque lettre reçue ou envoyée est enregistrée une seule fois : un numéro unique, la date, le correspondant et l\'objet. Elle est transmise à l\'unité compétente, sa réponse est suivie par rapport à une échéance, et elle est classée dans le dossier de son affaire, où elle devient un document comme les autres.',
+    'ar' => 'تُقيَّد كل رسالة واردة أو صادرة مرة واحدة: رقم فريد والتاريخ والجهة المراسِلة والموضوع. وتُحال إلى الوحدة المختصة، ويُتابَع الرد عليها في أجل محدد، ثم تُحفظ في ملف موضوعها حيث تصبح مستندًا كغيره.',
+  ],
+  'workflow' => 
+  [
+    'ref' => 'ISO 15489-1:2016 §8.4 (business processes) · ISO 16175-1:2020 · MoReq2010',
+    'en' => 'An approval circuit makes the business process visible: each step names who reviews, approves or signs, every decision is traced, and the document cannot change while it is in the circuit, so that what was approved is exactly what is kept.',
+    'fr' => 'Un circuit de validation rend visible le processus métier : chaque étape désigne qui vérifie, approuve ou signe, chaque décision est tracée, et le document ne peut pas changer pendant le circuit, de sorte que ce qui a été approuvé est exactement ce qui est conservé.',
+    'ar' => 'يُظهر مسار العمل الإجراءَ الإداري بوضوح: تحدد كل مرحلة من يراجع أو يوافق أو يوقّع، وكل قرار يُسجَّل، ولا يمكن تغيير المستند أثناء المسار، حتى يكون ما تمت الموافقة عليه هو بالضبط ما يُحفظ.',
+  ],
 );

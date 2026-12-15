@@ -6,6 +6,7 @@ use App\Models\ClassificationLevel;
 use App\Models\ClassificationNode;
 use App\Models\DispositionBatch;
 use App\Models\LegalHold;
+use App\Models\MailItem;
 use App\Models\RetentionRule;
 use App\Services\Retention\DispositionService;
 use App\Services\Retention\NraaImporter;
@@ -36,6 +37,9 @@ class DemoSeeder extends Seeder
 
     private Carbon $start;
 
+    /** Number of days between the start of the story and today. */
+    private int $span = 300;
+
     private AuditTrail $audit;
 
     private DocumentCapture $capture;
@@ -48,6 +52,7 @@ class DemoSeeder extends Seeder
         $this->audit = $audit;
         $this->capture = $capture;
         $this->start = now()->subMonths(10)->startOfMonth()->setTime(8, 30);
+        $this->span = (int) floor($this->start->diffInDays(now()));
 
         $this->as(null, 0, fn () => $this->audit->record('system.demo_seeded', null, ['organisation' => 'Continuum Regional Water Authority'], 'Demonstration'));
 
@@ -57,6 +62,7 @@ class DemoSeeder extends Seeder
         $types = $this->documentTypes();
         $this->foldersAndDocuments($units, $nodes, $types);
         $this->lifecycle($units, $nodes, $types);
+        $this->mailAndWorkflows($units, $types);
 
         Carbon::setTestNow();
         Auth::logout();
@@ -108,6 +114,7 @@ class DemoSeeder extends Seeder
             ['agent.hr', 'Youssef Mansour', 'HR officer', 'HR', ['agent'], 2],
             ['agent.fin', 'Leila Haddad', 'Accountant', 'FIN', ['agent'], 1],
             ['agent.net', 'Omar Al-Habsi', 'Maintenance engineer', 'NET', ['agent'], 1],
+            ['director', 'Hilal Al-Maskari', 'Director General', 'DG', ['unit_head'], 3],
             ['registry', 'Amal Trabelsi', 'Registry clerk', 'DG', ['registry_clerk'], 1],
             ['auditor', 'David Morel', 'Internal auditor', 'DG', ['auditor'], 3],
             ['student', 'Student (observer)', 'Student', null, ['observer'], 1],
@@ -125,6 +132,7 @@ class DemoSeeder extends Seeder
         }
         $units['HR']->forceFill(['head_user_id' => $this->users['head.hr@demo.edrms']->id])->save();
         $units['REC']->forceFill(['head_user_id' => $this->users['records.manager@demo.edrms']->id])->save();
+        $units['DG']->forceFill(['head_user_id' => $this->users['director@demo.edrms']->id])->save();
     }
 
     /**
@@ -451,6 +459,144 @@ class DemoSeeder extends Seeder
         });
 
         $this->as(null, 206, fn () => $this->audit->record('retention.refreshed', null, ['folders' => $calculator->refreshAll()], 'Retention schedule'));
+    }
+
+    /**
+     * Phase 3: the mail register and the approval circuits, so that a class
+     * finds letters to route and file, a reply to dispatch, and tasks waiting
+     * for the head of HR and for the Director General.
+     */
+    private function mailAndWorkflows(array $units, array $types): void
+    {
+        $last = $this->span;
+        $folder = fn (string $code) => Folder::query()->whereHas('classification', fn ($q) => $q->where('code', $code))->whereNull('closed_on')->first();
+        $mailService = app(\App\Services\Mail\MailService::class);
+        $workflows = app(\App\Services\Workflow\WorkflowService::class);
+
+        // Approval circuits.
+        $templates = $this->as('records.manager@demo.edrms', 2.5, function () {
+            $rows = [
+                ['LETTER', 'Outgoing letter', 'Lettre sortante', 'رسالة صادرة', [
+                    ['Review by the head of unit', 'Visa du chef d\'unité', 'مراجعة رئيس الوحدة', 'unit_head', 'review', 2],
+                    ['Signature of the Director General', 'Signature du directeur général', 'توقيع المدير العام', 'unit_head:DG', 'sign', 3],
+                ], true, true],
+                ['APPROVAL', 'Internal approval', 'Approbation interne', 'اعتماد داخلي', [
+                    ['Approval by the head of unit', 'Approbation du chef d\'unité', 'اعتماد رئيس الوحدة', 'unit_head', 'approve', 3],
+                ], true, false],
+                ['POLICY', 'Policy or procedure', 'Politique ou procédure', 'سياسة أو إجراء', [
+                    ['Review by the archivist', 'Vérification par l\'archiviste', 'مراجعة أخصائي الأرشيف', 'role:archivist', 'review', 5],
+                    ['Approval of the Director General', 'Approbation du directeur général', 'اعتماد المدير العام', 'unit_head:DG', 'approve', 5],
+                ], true, false],
+            ];
+            $out = [];
+            foreach ($rows as [$code, $en, $fr, $ar, $steps, $declare, $outgoing]) {
+                $out[$code] = \App\Models\WorkflowTemplate::query()->create([
+                    'code' => $code, 'name_en' => $en, 'name_fr' => $fr, 'name_ar' => $ar,
+                    'steps' => array_map(fn ($s) => ['name_en' => $s[0], 'name_fr' => $s[1], 'name_ar' => $s[2], 'assignee' => $s[3], 'action' => $s[4], 'days' => $s[5]], $steps),
+                    'declare_on_completion' => $declare, 'outgoing_on_completion' => $outgoing, 'is_active' => true,
+                ]);
+                $this->audit->record('workflow.template_created', $out[$code], ['steps' => count($steps)], $code);
+            }
+
+            return $out;
+        });
+
+        // Incoming mail, registered by the mail office.
+        $incoming = [
+            // key, day, correspondent, ref, subject, unit, assignee, priority, confidentiality, folder code, outcome
+            ['labour', 25, 'Ministry of Labour, Recruitment Directorate (fictitious)', 'ML/REC/2026/118', 'Approval of the records officer post', 'HR', 'agent.hr', 'normal', 1, '2/2131', 'answer'],
+            ['aquaserv', 70, 'AquaServ LLC (fictitious)', 'AQS/CT/2026/07', 'Signed maintenance contract, two copies', 'LEG', null, 'normal', 1, '1751', 'close'],
+            ['residents', 120, 'Al Khuwair residents\' committee (fictitious)', null, 'Complaint about repeated water interruptions', 'NET', 'agent.net', 'urgent', 0, '5110', 'answer'],
+            ['medical', 150, 'Royal Clinic (fictitious)', 'RC/2026/552', 'Medical certificate of an employee', 'HR', 'head.hr', 'normal', 2, '2141', 'close'],
+            ['audit', 200, 'State audit office (fictitious)', 'SAO/2026/118', 'Request for the 2017 bank reconciliations', 'FIN', 'agent.fin', 'very_urgent', 1, null, 'open'],
+            ['survey', $last - 20, 'National Records and Archives Authority', 'NRAA/SUR/2026/31', 'Annual records survey questionnaire', 'REC', 'records.manager', 'normal', 1, '1831', 'open'],
+            ['conference', $last - 2, 'Gulf Water Association (fictitious)', 'GWA/2026/09', 'Invitation to the regional water conference', null, null, 'normal', 0, null, 'new'],
+        ];
+        $mail = [];
+        foreach ($incoming as [$key, $day, $who, $ref, $subject, $unit, $assignee, $priority, $conf, $code, $outcome]) {
+            $mail[$key] = $this->as('registry@demo.edrms', $day, function () use ($who, $ref, $subject, $unit, $assignee, $priority, $conf, $units, $mailService) {
+                $pdf = $this->letterFile($subject, $who);
+                $item = $mailService->registerIncoming([
+                    'channel' => $ref ? 'post' : 'hand', 'correspondent' => $who, 'correspondent_reference' => $ref,
+                    'letter_date' => now()->subDays(3)->toDateString(), 'subject' => $subject, 'priority' => $priority,
+                    'confidentiality' => $conf, 'org_unit_id' => $unit ? $units[$unit]->id : null,
+                    'assigned_to' => $assignee ? $this->users[$assignee.'@demo.edrms']->id : null, 'instruction' => 'action',
+                ], $pdf, Auth::user());
+
+                return $item;
+            });
+            if ($code && ($f = $folder($code))) {
+                $handler = $assignee ?? 'records.manager';
+                $this->as($handler.'@demo.edrms', $day + 1, fn () => $mailService->file($mail[$key], $f, Auth::user()));
+            }
+            if ($outcome === 'close') {
+                $this->as(($assignee ?? 'records.manager').'@demo.edrms', $day + 2, fn () => $mailService->close($mail[$key], 'Filed; no reply needed.'));
+            }
+        }
+
+        // Replies prepared by the units and dispatched by the mail office.
+        foreach ([['labour', 'HR', 'agent.hr', 'Reply: publication of the vacancy', 8], ['residents', 'NET', 'agent.net', 'Reply: schedule of the network works', 4]] as [$key, $unit, $author, $subject, $after]) {
+            $day = $incoming[array_search($key, array_column($incoming, 0))][1] + $after;
+            $out = $this->as($author.'@demo.edrms', $day, fn () => $mailService->prepareOutgoing([
+                'channel' => 'post', 'correspondent' => $mail[$key]->correspondent, 'letter_date' => now()->toDateString(),
+                'subject' => $subject, 'priority' => 'normal', 'confidentiality' => $mail[$key]->confidentiality,
+                'org_unit_id' => $units[$unit]->id, 'reply_to_id' => $mail[$key]->id,
+                'folder_id' => $mail[$key]->folder_id, 'classification_node_id' => $mail[$key]->classification_node_id,
+            ], $this->letterFile($subject, $mail[$key]->correspondent), Auth::user()));
+            $this->as('registry@demo.edrms', $day + 0.3, fn () => $mailService->dispatch($out, Auth::user()));
+        }
+
+        // Circuits: one completed (letter signed, declared and dispatched), one waiting for the head of HR,
+        // one waiting for the Director General's signature, one returned by the archivist.
+        $draft = function (string $code, string $type, string $title, string $author, float $day, array $meta) use ($folder, $types) {
+            return $this->as($author.'@demo.edrms', $day, function () use ($folder, $code, $type, $title, $meta, $types) {
+                $f = $folder($code);
+                $document = Document::query()->create([
+                    'uuid' => (string) Str::uuid(), 'identifier' => DocumentCapture::nextIdentifier(), 'title' => $title,
+                    'folder_id' => $f->id, 'document_type_id' => $types[$type]->id, 'org_unit_id' => $f->org_unit_id,
+                    'created_by' => Auth::id(), 'author' => Auth::user()->name, 'document_date' => now()->toDateString(),
+                    'language' => 'en', 'confidentiality' => $f->confidentiality, 'metadata' => $meta,
+                    'description' => 'Fictitious document generated for the demonstration.',
+                ]);
+                $this->audit->record('document.captured', $document, ['folder' => $f->reference]);
+                [$path, $name] = $this->makeFile($document, 'pdf', 500 + $document->id);
+                $this->capture->addVersion($document, $path, __('Initial capture'), $name);
+                @unlink($path);
+
+                return $document;
+            });
+        };
+
+        $offer = $draft('3/2131', 'LET', 'Letter of offer to the selected candidate', 'agent.hr', 236, ['sender' => 'Director General', 'recipient' => 'Ms A. Al-Saadi (fictitious)', 'reference' => 'HR/REC/2026/044']);
+        $i1 = $this->as('agent.hr@demo.edrms', 236.2, fn () => $workflows->start($templates['LETTER'], $offer, Auth::user()));
+        $this->as('head.hr@demo.edrms', 237, fn () => $workflows->decide($i1->tasks()->first(), Auth::user(), 'approved', 'Checked against the panel report.'));
+        $this->as('director@demo.edrms', 238, fn () => $workflows->decide($i1->tasks()->where('status', 'pending')->first(), Auth::user(), 'approved', null));
+        $this->as('registry@demo.edrms', 238.4, fn () => $mailService->dispatch(MailItem::query()->where('document_id', $offer->id)->firstOrFail(), Auth::user()));
+
+        $plan = $draft('2511', 'REP', 'Training plan 2027, draft', 'agent.hr', $last - 6, ['period' => '2027']);
+        $this->as('agent.hr@demo.edrms', $last - 5.9, fn () => $workflows->start($templates['APPROVAL'], $plan, Auth::user()));
+
+        $staffing = $draft('2/2131', 'LET', 'Annual staffing report to the Ministry of Labour', 'agent.hr', $last - 4, ['sender' => 'Director General', 'recipient' => 'Ministry of Labour (fictitious)', 'reference' => 'HR/ML/2026/051']);
+        $i3 = $this->as('agent.hr@demo.edrms', $last - 3.9, fn () => $workflows->start($templates['LETTER'], $staffing, Auth::user()));
+        $this->as('head.hr@demo.edrms', $last - 3, fn () => $workflows->decide($i3->tasks()->first(), Auth::user(), 'approved', null));
+
+        $manual = $draft('1831', 'POL', 'Records management procedures manual, draft 2', 'records.manager', $last - 12, ['approved_by' => 'Director General', 'effective_date' => now()->toDateString()]);
+        $i4 = $this->as('records.manager@demo.edrms', $last - 11.9, fn () => $workflows->start($templates['POLICY'], $manual, Auth::user()));
+        $this->as('archivist@demo.edrms', $last - 10, fn () => $workflows->decide($i4->tasks()->first(), Auth::user(), 'rejected', 'Add the section on the retention schedule and on transfers to the NRAA.'));
+    }
+
+    /** A small fictitious letter, as a temporary uploaded PDF. */
+    private function letterFile(string $subject, string $from): \Illuminate\Http\UploadedFile
+    {
+        $tmp = tempnam(sys_get_temp_dir(), 'let').'.pdf';
+        file_put_contents($tmp, SimplePdf::make($subject, [
+            'Fictitious letter generated for the demonstration',
+            'From: '.$from,
+            'Subject: '.$subject,
+            'Date: '.now()->format('Y-m-d'),
+        ]));
+
+        return new \Illuminate\Http\UploadedFile($tmp, Str::slug($subject).'.pdf', 'application/pdf', null, true);
     }
 
     /** @return array{0:string,1:string} temporary path and file name */

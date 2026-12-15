@@ -13,14 +13,21 @@ class DocumentPolicy
             return false;
         }
         $units = $user->visibleUnitIds();
+        if ($units === null || in_array($document->org_unit_id, $units, true)) {
+            return true;
+        }
 
-        return $units === null || in_array($document->org_unit_id, $units, true);
+        // Whoever has (or had) a step in the approval circuit of the document may read it.
+        return \App\Models\WorkflowTask::query()
+            ->whereHas('instance', fn ($q) => $q->where('document_id', $document->id))
+            ->where(fn ($q) => $q->where('completed_by', $user->id)->orWhereIn('id', \App\Models\WorkflowTask::query()->for($user)->select('id')))
+            ->exists();
     }
 
     /** Only drafts can be edited, by their creator or by a supervisor of the unit. */
     public function update(User $user, Document $document): bool
     {
-        if (! $document->isDraft() || $document->folder?->isDisposed() || ! $this->view($user, $document) || $user->hasRole('observer')) {
+        if (! $document->isDraft() || $document->folder?->isDisposed() || $document->hasRunningWorkflow() || ! $this->view($user, $document) || $user->hasRole('observer')) {
             return false;
         }
 
@@ -38,6 +45,7 @@ class DocumentPolicy
     public function declare(User $user, Document $document): bool
     {
         return $document->isDraft()
+            && ! $document->hasRunningWorkflow()
             && $this->view($user, $document)
             && $user->hasAbility('documents.declare')
             && ! $document->folder->isClosed()
