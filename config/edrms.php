@@ -13,7 +13,23 @@
 
 return [
 
-    'version' => '0.2.0',
+    'version' => '0.2.1',
+
+    /*
+    | Identity of the software: names and author, shown on the sign-in page,
+    | at the foot of the menu, on the About page and on printed certificates.
+    */
+    'product' => [
+        'name' => 'EDRMS-Continuum',
+        'name_ar' => 'نظام إدارة المستندات والوثائق الرقمية',
+        'name_fr' => 'Système de gestion des documents et des records numériques',
+        'author' => 'Abderrazak Mkadmi',
+        'author_ar' => 'عبد الرزاق المقدمي',
+        'author_url' => 'https://mkadmi.tn',
+        'repository' => 'https://github.com/mkadmi-prog/edrms-continuum',
+        'license' => 'AGPL-3.0',
+        'year' => 2026,
+    ],
 
     /*
     | Demonstration: when true, the fictitious organisation is loaded by the

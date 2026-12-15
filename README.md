@@ -1,5 +1,7 @@
 # EDRMS-Continuum
 
+**نظام إدارة المستندات والوثائق الرقمية** — designed and developed by [Abderrazak Mkadmi](https://mkadmi.tn) (عبد الرزاق المقدمي).
+
 **An open-source Electronic Documents and Records Management System built for teaching records management.**
 *Système libre de gestion électronique des documents et des records, conçu pour l'enseignement.*
 *نظام مفتوح المصدر لإدارة المستندات والوثائق الإلكترونية، مصمَّم للتعليم.*
@@ -56,3 +58,10 @@ The normative references are listed in [docs/compliance-matrix.md](docs/complian
 Designed by **Abderrazak Mkadmi** (Institut Supérieur de Documentation, University of Manouba, Tunisia; Sultan Qaboos University, Oman) as a teaching and demonstration tool.
 
 Licensed under the **GNU Affero General Public License v3.0** (see `LICENSE`): anyone may use, study and modify it; any modified version offered online must publish its source code too.
+
+
+## How to cite
+
+Mkadmi, A. (2026). *EDRMS-Continuum: نظام إدارة المستندات والوثائق الرقمية* (Version 0.2.1) [Computer software]. https://github.com/mkadmi-prog/edrms-continuum
+
+GitHub's "Cite this repository" button gives the same reference in APA and BibTeX (from `CITATION.cff`).

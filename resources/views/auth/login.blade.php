@@ -11,15 +11,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title>{{ __('Sign in') }} · EDRMS-Continuum</title>
+    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ config('edrms.version') }}">
 </head>
 <body>
 <div class="login-page">
+    <svg class="login-rings" viewBox="0 0 600 600" aria-hidden="true">
+        <circle cx="300" cy="300" r="290"/><circle cx="300" cy="300" r="215"/><circle cx="300" cy="300" r="140"/><circle cx="300" cy="300" r="65"/>
+        <path d="M300 0v600M0 300h600"/>
+    </svg>
     <div class="login-card">
         <div class="brand">
-            <div class="brand-mark">C</div>
+            @include('partials.logo', ['size' => 52])
             <div>
                 <div class="brand-name">EDRMS-Continuum</div>
+                <div class="brand-sub" dir="rtl" lang="ar" style="font-size:.9rem">{{ config('edrms.product.name_ar') }}</div>
                 <div class="brand-sub">{{ __('Electronic documents and records management, for teaching') }}</div>
             </div>
         </div>
@@ -57,6 +63,11 @@
                 <div class="muted" style="margin-top:.4rem">{{ __('Fictitious data only. The demonstration is reset regularly.') }}</div>
             </div>
         @endif
+
+        <div class="credit">
+            <div dir="rtl" lang="ar">تصميم وتطوير <a href="{{ config('edrms.product.author_url') }}" target="_blank" rel="noopener">{{ config('edrms.product.author_ar') }}</a></div>
+            <div>{{ __('Designed and developed by') }} {{ config('edrms.product.author') }} · <a href="{{ route('about') }}">{{ __('About') }}</a> · v{{ config('edrms.version') }}</div>
+        </div>
     </div>
 </div>
 </body>

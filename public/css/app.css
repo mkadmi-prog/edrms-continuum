@@ -250,3 +250,19 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #8fd1c8; outline-
 .kpi .card { margin: 0; }
 .kpi .n { font-size: 1.6rem; font-weight: 700; }
 @media print { .sidebar, .topbar, .pedago-strip, .no-print { display: none !important; } .main { margin: 0 !important; } .card { box-shadow: none; border: 1px solid #ccc; } }
+
+/* Identity: logo, signature, sign-in page. */
+.logo { flex: none; display: block; }
+.sidebar .logo { border-radius: 50%; }
+.signature { display: flex; gap: .5rem; align-items: center; margin-block-start: 1.2rem; padding: .7rem .4rem 0; border-block-start: 1px solid #2f3e48; color: #9fb0ba; font-size: .72rem; line-height: 1.35; text-decoration: none; }
+.signature:hover { color: #fff; }
+.brand-sub[lang=ar] { font-size: .74rem; line-height: 1.35; font-family: "Noto Naskh Arabic", "Noto Sans Arabic", Tahoma, sans-serif; color: #d9c29a; }
+.login-card .brand-sub[lang=ar] { color: #8a5a1c; font-weight: 600; }
+.login-page { position: relative; overflow: hidden; }
+.login-rings { position: absolute; width: min(120vh, 1100px); height: auto; inset-inline-end: -18%; top: 50%; transform: translateY(-50%); fill: none; stroke: rgba(255,255,255,.07); stroke-width: 1.5; pointer-events: none; }
+.login-card { position: relative; border-top: 4px solid #b9772a; }
+.credit { margin-top: 1.4rem; padding-top: .8rem; border-top: 1px solid var(--line); text-align: center; font-size: .78rem; color: var(--ink-faint); line-height: 1.6; }
+.credit [lang=ar] { font-size: .85rem; color: var(--ink-soft); }
+.credit a { color: var(--accent); font-weight: 600; text-decoration: none; }
+.about-hero { display: flex; gap: 1.2rem; align-items: center; }
+.cite { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .8rem; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: .7rem .9rem; white-space: pre-wrap; direction: ltr; text-align: start; }

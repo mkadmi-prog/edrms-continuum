@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this software in teaching or research, please cite it as below."
+title: "EDRMS-Continuum: نظام إدارة المستندات والوثائق الرقمية — an open-source electronic documents and records management system for teaching"
+type: software
+authors:
+  - family-names: Mkadmi
+    given-names: Abderrazak
+    website: "https://mkadmi.tn"
+version: 0.2.1
+date-released: 2026-12-15
+license: AGPL-3.0-only
+repository-code: "https://github.com/mkadmi-prog/edrms-continuum"
+url: "https://edrms.mkadmi.tn"
+keywords:
+  - records management
+  - EDRMS
+  - ISO 15489
+  - MoReq2010
+  - retention schedule
+  - digital archives
+  - Oman
+  - إدارة الوثائق
+  - الأرشيف الرقمي
+abstract: >-
+  A complete, working electronic documents and records management system built
+  to teach records management: classification scheme, capture and declaration,
+  retention schedule (including the common scheme of the National Records and
+  Archives Authority of Oman), legal holds, disposition and transfer, and a
+  hash-chained audit trail. Each function shows the standard it applies.

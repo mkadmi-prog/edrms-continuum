@@ -12,16 +12,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title>@yield('title', 'EDRMS-Continuum') · EDRMS-Continuum</title>
+    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ config('edrms.version') }}">
 </head>
 <body>
 <div class="app">
     <aside class="sidebar">
         <div class="brand">
-            <div class="brand-mark">C</div>
+            @include('partials.logo', ['size' => 38, 'bg' => '#ffffff'])
             <div>
                 <div class="brand-name">EDRMS-Continuum</div>
-                <div class="brand-sub">{{ __('Records management, for teaching') }}</div>
+                <div class="brand-sub" dir="rtl" lang="ar">{{ config('edrms.product.name_ar') }}</div>
             </div>
         </div>
 
@@ -58,6 +59,11 @@
                 @can('settings.manage')<a href="{{ route('settings.edit') }}" class="{{ $is('settings.*') }}">{{ __('Settings') }}</a>@endcan
             @endif
         </nav>
+
+        <a class="signature" href="{{ route('about') }}" title="{{ __('About EDRMS-Continuum') }}">
+            @include('partials.logo', ['size' => 18])
+            <span>EDRMS-Continuum v{{ config('edrms.version') }}<br>© {{ config('edrms.product.author') }}</span>
+        </a>
     </aside>
 
     <div class="main">
