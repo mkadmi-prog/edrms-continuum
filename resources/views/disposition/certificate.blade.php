@@ -5,7 +5,7 @@
 <div class="card" style="max-width:900px">
     <p class="muted">{{ \App\Models\Setting::get('organisation_name') }}</p>
     <h1>{{ $batch->type === 'destruction' ? __('Certificate of destruction of records') : __('Transfer slip to the archives authority') }}</h1>
-    <h2 dir="rtl" style="font-weight:600">{{ $batch->type === 'destruction' ? 'محضر إتلاف وثائق' : 'قائمة ترحيل وثائق إلى هيئة الوثائق والمحفوظات الوطنية' }}</h2>
+    @unless (app()->getLocale() === 'ar')<h2 dir="rtl" style="font-weight:600">{{ $batch->type === 'destruction' ? 'محضر إتلاف وثائق' : 'قائمة ترحيل وثائق إلى هيئة الوثائق والمحفوظات الوطنية' }}</h2>@endunless
     <dl class="meta">
         <dt>{{ __('Reference') }}</dt><dd class="mono">{{ $batch->reference }}</dd>
         <dt>{{ __('Justification') }}</dt><dd>{{ $batch->justification ?: '—' }}</dd>
