@@ -51,10 +51,18 @@
             <dt>{{ __('Retention rule') }}</dt><dd>@if ($rule)<a href="{{ route('classification.show', $rule->heading) }}" class="mono">{{ $rule->rule_number ?? $rule->heading->code }}</a> — {{ $rule->summary() }}@else<span class="muted">{{ __('None: define a rule on the heading.') }}</span>@endif</dd>
             @if ($rule && $rule->isEventBased())<dt>{{ __('Starting event') }}</dt><dd dir="auto">{{ $rule->active_event }}<div>{{ $folder->trigger_event_on?->format('Y-m-d') ?? __('not recorded yet') }}</div></dd>@endif
             <dt>{{ __('End of active period') }}</dt><dd>{{ $folder->active_until?->format('Y-m-d') ?? '—' }}</dd>
+            <dt>{{ __('Intermediate storage') }}</dt><dd>@if ($folder->semi_active_on){{ $folder->semi_active_on->format('Y-m-d') }} — {{ $folder->semi_active_location }}<div><a class="mono" href="{{ route('folders.semi-active.slip', $folder->semi_active_reference) }}">{{ $folder->semi_active_reference }}</a> · {{ $folder->semiActiveBy?->name }}</div>@else<span class="muted">{{ $folder->isClosed() ? __('still in the office') : '—' }}</span>@endif</dd>
             <dt>{{ __('Disposition date') }}</dt><dd>{{ $folder->disposition_due_on?->format('Y-m-d') ?? ($folder->isClosed() ? '—' : __('calculated at closure')) }}</dd>
             <dt>{{ __('Final action') }}</dt><dd>@if ($folder->disposition_action)<span class="badge disp-{{ $folder->disposition_action }}">{{ config('edrms.dispositions.'.$folder->disposition_action.'.'.app()->getLocale()) ?? $folder->disposition_action }} ({{ \App\Models\RetentionRule::dispositionAbbr($folder->disposition_action) }})</span>@else — @endif</dd>
             @if ($batch)<dt>{{ __('Disposition list') }}</dt><dd><a class="mono" href="{{ route('disposition.show', $batch) }}">{{ $batch->reference }}</a></dd>@endif
         </dl>
+        @if ($folder->canGoSemiActive() && auth()->user()->can('folders.semi_active'))
+            <form method="post" action="{{ route('folders.semi-active') }}" class="row" style="align-items:end">@csrf
+                <input type="hidden" name="folders[]" value="{{ $folder->id }}">
+                <div class="field"><label class="req" for="semi_active_location">{{ __('Storage location') }}</label><input id="semi_active_location" name="semi_active_location" required placeholder="{{ __('e.g. Intermediate repository, room 2, shelf B') }}"></div>
+                <div class="field"><label>&nbsp;</label><button class="btn">{{ __('Transfer to intermediate storage') }}</button></div>
+            </form>
+        @endif
         @if ($rule && $rule->isEventBased() && ! $folder->isDisposed() && auth()->user()->can('folders.close'))
             <form method="post" action="{{ route('folders.event', $folder) }}" class="row">@csrf
                 <div class="field"><label for="trigger_event_on">{{ __('Date of the event') }}</label><input id="trigger_event_on" type="date" name="trigger_event_on" value="{{ $folder->trigger_event_on?->toDateString() }}" max="{{ now()->toDateString() }}" required></div>

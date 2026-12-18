@@ -13,7 +13,7 @@
 
 return [
 
-    'version' => '0.4.1',
+    'version' => '0.5.0',
 
     /*
     | Identity of the software: names and author, shown on the sign-in page,
@@ -97,6 +97,7 @@ return [
         'doctypes.manage' => ['admin', 'records_manager'],
         'folders.create' => ['admin', 'records_manager', 'unit_head', 'agent'],
         'folders.close' => ['admin', 'records_manager', 'unit_head'],
+        'folders.semi_active' => ['admin', 'records_manager', 'archivist'],
         'documents.create' => ['admin', 'records_manager', 'unit_head', 'agent', 'registry_clerk'],
         'documents.declare' => ['records_manager', 'unit_head', 'agent'],
         'documents.view_all_units' => ['admin', 'records_manager', 'archivist', 'auditor'],

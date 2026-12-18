@@ -11,6 +11,10 @@
 <form method="post" action="{{ route('documents.update', $document) }}" class="stack">
     @csrf @method('put')
     <div class="card stack">
+        @if (count($names))
+        <div class="field"><label for="classification_node_id">{{ __('Name from the nominative list') }}</label>
+            <select id="classification_node_id" name="classification_node_id"><option value="">—</option>@foreach ($names as $n)<option value="{{ $n['id'] }}" @selected(old('classification_node_id', $document->classification_node_id) == $n['id'])>{{ $n['code'] }} · {{ $n['title'] }}</option>@endforeach</select></div>
+        @endif
         <div class="field"><label class="req" for="title">{{ __('Title') }}</label><input id="title" name="title" type="text" value="{{ old('title', $document->title) }}" required></div>
         <div class="row">
             <div class="field"><label for="document_type_id">{{ __('Document type') }}</label>

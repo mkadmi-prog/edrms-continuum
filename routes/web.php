@@ -127,6 +127,8 @@ Route::middleware('auth')->group(function () {
     Route::get('folders', [FolderController::class, 'index'])->name('folders.index');
     Route::get('folders/create', [FolderController::class, 'create'])->name('folders.create')->middleware('can:folders.create');
     Route::post('folders', [FolderController::class, 'store'])->name('folders.store')->middleware('can:folders.create');
+    Route::post('folders/semi-active', [FolderController::class, 'semiActive'])->name('folders.semi-active');
+    Route::get('folders/semi-active/{reference}', [FolderController::class, 'semiActiveSlip'])->name('folders.semi-active.slip');
     Route::get('folders/{folder}', [FolderController::class, 'show'])->name('folders.show');
     Route::post('folders/{folder}/close', [FolderController::class, 'close'])->name('folders.close');
     Route::post('folders/{folder}/event', [FolderController::class, 'event'])->name('folders.event');
@@ -143,6 +145,7 @@ Route::middleware('auth')->group(function () {
     Route::post('documents/{document}/declare', [DocumentController::class, 'declare'])->name('documents.declare');
     Route::get('documents/{document}/versions/{version}/download', [DocumentController::class, 'download'])->name('documents.download');
     Route::get('documents/{document}/versions/{version}/view', [DocumentController::class, 'view'])->name('documents.view');
+    Route::post('documents/{document}/convert', [DocumentController::class, 'convert'])->name('documents.convert');
     Route::post('documents/{document}/fixity', [DocumentController::class, 'fixity'])->name('documents.fixity');
 
     // M9 Audit trail

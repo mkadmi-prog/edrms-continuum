@@ -126,6 +126,63 @@ class FolderController extends Controller
     }
 
     /**
+     * Transfer of closed folders from the offices to intermediate
+     * (semi-active) storage, with a transfer slip (NRAA: كشف ترحيل).
+     */
+    public function semiActive(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->hasAbility('folders.semi_active'), 403);
+        $data = $request->validate([
+            'folders' => ['required', 'array', 'min:1'],
+            'folders.*' => ['integer', 'exists:folders,id'],
+            'semi_active_location' => ['required', 'string', 'max:255'],
+            'semi_active_on' => ['nullable', 'date', 'before_or_equal:today'],
+        ]);
+        $reference = self::nextTransferReference();
+        $date = $data['semi_active_on'] ?? now()->toDateString();
+        $done = [];
+        foreach (Folder::query()->whereIn('id', $data['folders'])->get() as $folder) {
+            $this->authorize('view', $folder);
+            if (! $folder->canGoSemiActive()) {
+                continue;
+            }
+            $folder->forceFill([
+                'semi_active_on' => $date,
+                'semi_active_location' => $data['semi_active_location'],
+                'semi_active_reference' => $reference,
+                'semi_active_by' => $request->user()->id,
+            ])->save();
+            $this->audit->record('folder.transferred_semi_active', $folder, ['slip' => $reference, 'location' => $data['semi_active_location'], 'date' => $date]);
+            $done[] = $folder->reference;
+        }
+        if (! $done) {
+            return back()->with('error', __('No folder could be transferred: only closed folders still in the offices can be.'));
+        }
+
+        return redirect()->route('folders.semi-active.slip', $reference)
+            ->with('status', __(':n folder(s) transferred to intermediate storage, slip :ref.', ['n' => count($done), 'ref' => $reference]))->with('norm', 'semi_active');
+    }
+
+    /** Printable transfer slip of the folders sent to intermediate storage together. */
+    public function semiActiveSlip(Request $request, string $reference): View
+    {
+        $folders = Folder::query()->visibleTo($request->user())->where('semi_active_reference', $reference)
+            ->with(['classification', 'orgUnit', 'semiActiveBy'])->withCount('documents')->orderBy('reference')->get();
+        abort_if($folders->isEmpty(), 404);
+
+        return view('folders.semi-active-slip', ['reference' => $reference, 'folders' => $folders]);
+    }
+
+    public static function nextTransferReference(): string
+    {
+        $prefix = 'INT-'.now()->format('Y').'-';
+        $last = Folder::query()->where('semi_active_reference', 'like', $prefix.'%')->max('semi_active_reference');
+        $n = $last ? ((int) substr($last, strlen($prefix))) + 1 : 1;
+
+        return $prefix.str_pad((string) $n, 3, '0', STR_PAD_LEFT);
+    }
+
+    /**
      * Reference from the pattern of the settings: {code}, {year}, {serial} or
      * {serial:3} (number of the folder for this heading and year).
      * NRAA: {code}/{serial}/{year} -> 2141/15/2026.

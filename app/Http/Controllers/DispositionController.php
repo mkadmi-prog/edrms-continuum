@@ -33,6 +33,8 @@ class DispositionController extends Controller
                 ->with('classification', 'orgUnit')->orderBy('disposition_due_on')->limit(30)->get(),
             'awaiting' => Folder::query()->whereNull('disposition_status')->whereNotNull('closed_on')
                 ->whereNotNull('disposition_action')->whereNull('disposition_due_on')->with('classification')->limit(30)->get(),
+            'toSemi' => Folder::query()->dueForSemiActive()->with('orgUnit')->orderBy('active_until')->get(),
+            'slips' => Folder::query()->whereNotNull('semi_active_reference')->distinct()->orderByDesc('semi_active_reference')->limit(20)->pluck('semi_active_reference'),
             'batches' => DispositionBatch::query()->withCount('items')->with('creator')->orderByDesc('id')->get(),
         ]);
     }

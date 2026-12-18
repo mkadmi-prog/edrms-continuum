@@ -21,7 +21,7 @@ class Document extends Model
     protected $attributes = ['status' => self::DRAFT];
 
     protected $fillable = [
-        'uuid', 'identifier', 'title', 'description', 'folder_id', 'document_type_id',
+        'uuid', 'identifier', 'title', 'description', 'folder_id', 'classification_node_id', 'document_type_id',
         'org_unit_id', 'created_by', 'author', 'document_date', 'language', 'keywords',
         'confidentiality', 'metadata',
     ];
@@ -53,6 +53,24 @@ class Document extends Model
                 throw new RecordLockedException;
             }
         });
+    }
+
+    /** The name chosen from the nominative list of the classification scheme. */
+    public function nominal(): BelongsTo
+    {
+        return $this->belongsTo(ClassificationNode::class, 'classification_node_id');
+    }
+
+    /** Classification of the document: its own name in the list, or failing that its folder's heading. */
+    public function heading(): ?ClassificationNode
+    {
+        return $this->nominal ?? $this->folder?->classification;
+    }
+
+    /** Retention rule that governs the document (its own heading's, else the folder's). */
+    public function effectiveRule(): ?RetentionRule
+    {
+        return $this->heading()?->effectiveRule() ?? $this->folder?->classification?->effectiveRule();
     }
 
     public function folder(): BelongsTo

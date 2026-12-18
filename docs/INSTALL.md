@@ -97,6 +97,15 @@ does not contain the settings of the new version until it is rebuilt.
 4. `php artisan config:cache`
 5. Optionally enable the scheduled task (section 6): it recomputes the retention dates every night.
 
+### From 0.4 to 0.5 (nominative list, PDF conversion, intermediate storage)
+
+1. Laravel Toolkit › Deployment › **Deploy**.
+2. Artisan: `migrate --force` (adds the name of the document and the transfer to intermediate storage).
+3. Artisan: `edrms:demo-reset --force` if the site runs the demonstration (to load the new examples).
+4. Artisan: `config:cache`, then Ctrl+F5 in the browser.
+
+The PDF conversion of images uses the GD extension of PHP, enabled by default on Plesk.
+
 ## Useful commands
 
 | Command | Purpose |

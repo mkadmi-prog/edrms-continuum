@@ -298,6 +298,7 @@ class DemoSeeder extends Seeder
             ['interviews', 'REP', 'Interview panel report', 'head.hr', 64, 'pdf', ['period' => 'Interview week'], 'head.hr', 2],
             ['training', 'REP', 'Annual training plan', 'agent.hr', 14, 'csv', ['period' => 'Current year'], 'head.hr', 1],
             ['training', 'LET', 'Invitation to the ISO 15489 workshop', 'agent.hr', 150, 'txt', ['sender' => 'HR', 'recipient' => 'All unit heads'], null, 1],
+            ['training', 'REP', 'Scanned attendance sheet, ISO 15489 workshop', 'agent.hr', 152, 'jpg', ['period' => 'Workshop day'], null, 1],
             ['tender', 'REP', 'Tender specifications: leak detection equipment', 'agent.fin', 41, 'pdf', ['period' => ''], 'agent.fin', 1],
             ['tender', 'LET', 'Clarification request from a bidder', 'agent.fin', 55, 'pdf', ['sender' => 'HydroTech Gulf', 'recipient' => 'Procurement committee', 'reference' => 'HTG/2026/14'], 'agent.fin', 1],
             ['tender', 'REP', 'Bid evaluation (working draft)', 'agent.fin', 80, 'rtf', [], null, 1],
@@ -320,7 +321,7 @@ class DemoSeeder extends Seeder
                 $meta = array_filter($meta, fn ($v) => $v !== '' && $v !== null);
                 $document = Document::query()->create([
                     'uuid' => (string) Str::uuid(), 'identifier' => DocumentCapture::nextIdentifier(),
-                    'title' => $title, 'folder_id' => $folder->id, 'document_type_id' => $types[$type]->id,
+                    'title' => $title, 'folder_id' => $folder->id, 'classification_node_id' => $folder->classification_node_id, 'document_type_id' => $types[$type]->id,
                     'org_unit_id' => $folder->org_unit_id, 'created_by' => Auth::id(), 'author' => Auth::user()->name,
                     'document_date' => $date->toDateString(), 'language' => 'en',
                     'keywords' => strtolower($types[$type]->name_en),
@@ -382,6 +383,9 @@ class DemoSeeder extends Seeder
         $legacy = [
             ['it2017', '1752', 'ADM', 'Maintenance of IT equipment, 2017', 1, '2017-01-05', '2017-12-28', null],
             ['it2018', '1752', 'ADM', 'Maintenance of IT equipment, 2018', 1, '2018-01-04', '2018-12-27', null],
+            ['it2021', '1752', 'ADM', 'Maintenance of IT equipment, 2021', 1, '2021-01-03', '2021-12-30', null],
+            ['it2022', '1752', 'ADM', 'Maintenance of IT equipment, 2022', 1, '2022-01-04', '2022-12-29', null],
+            ['it2023', '1752', 'ADM', 'Maintenance of IT equipment, 2023', 1, '2023-01-03', '2023-12-28', null],
             ['sick2019', '1/2413', 'HR', 'Short sick leave certificates, 2019', 2, '2019-01-02', '2019-12-30', null],
             ['resolutions', '1212', 'DG', 'Follow-up of board resolutions, 2010-2012', 1, '2010-02-01', '2012-12-20', null],
             ['chair2016', '3/1116', 'DG', 'Chairing of the board of directors, 2016', 1, '2016-01-10', '2016-12-29', null],
@@ -402,7 +406,7 @@ class DemoSeeder extends Seeder
                 ]);
                 $document = Document::query()->create([
                     'uuid' => (string) Str::uuid(), 'identifier' => DocumentCapture::nextIdentifier(),
-                    'title' => 'Digitised content: '.$title, 'folder_id' => $folder->id, 'document_type_id' => $types['REP']->id,
+                    'title' => 'Digitised content: '.$title, 'folder_id' => $folder->id, 'classification_node_id' => $folder->classification_node_id, 'document_type_id' => $types['REP']->id,
                     'org_unit_id' => $folder->org_unit_id, 'created_by' => Auth::id(), 'author' => 'Former registry',
                     'document_date' => $closed, 'language' => 'en', 'confidentiality' => $conf,
                     'metadata' => ['period' => substr($opened, 0, 4).'-'.substr($closed, 0, 4)],
@@ -419,6 +423,16 @@ class DemoSeeder extends Seeder
                 return $folder;
             });
         }
+
+        // The 2021 folder already went to the intermediate repository; 2022 and 2023 wait for transfer.
+        $this->as('records.manager@demo.edrms', 120, function () use ($f) {
+            $ref = \App\Http\Controllers\FolderController::nextTransferReference();
+            $f['it2021']->forceFill([
+                'semi_active_on' => now()->toDateString(), 'semi_active_location' => 'Intermediate repository, room 2, shelf B',
+                'semi_active_reference' => $ref, 'semi_active_by' => Auth::id(),
+            ])->save();
+            $this->audit->record('folder.transferred_semi_active', $f['it2021'], ['slip' => $ref, 'location' => 'Intermediate repository, room 2, shelf B']);
+        });
 
         // An external audit of 2017: the bank reconciliations must be kept until it ends.
         $this->as('records.manager@demo.edrms', 140, function () use ($f) {
@@ -623,6 +637,24 @@ class DemoSeeder extends Seeder
                 file_put_contents($path, SimplePdf::make($document->title, $lines));
 
                 return [$path, $slug.'.pdf'];
+            case 'jpg':
+                $img = imagecreatetruecolor(900, 1200);
+                imagefill($img, 0, 0, imagecolorallocate($img, 250, 249, 244));
+                $ink = imagecolorallocate($img, 30, 40, 70);
+                $grey = imagecolorallocate($img, 150, 150, 160);
+                imagestring($img, 5, 60, 60, 'ATTENDANCE SHEET (scanned) - fictitious', $ink);
+                foreach ($lines as $k => $l) {
+                    imagestring($img, 4, 60, 110 + $k * 26, $l, $ink);
+                }
+                for ($r = 0; $r < 18; $r++) {
+                    $y = 420 + $r * 40;
+                    imageline($img, 60, $y, 840, $y, $grey);
+                    imagestring($img, 4, 70, $y + 12, ($r + 1).'.  Participant '.chr(65 + $r).'.  ................  signature ..........', $ink);
+                }
+                imagejpeg($img, $path, 85);
+                imagedestroy($img);
+
+                return [$path, $slug.'.jpg'];
             case 'csv':
                 file_put_contents($path, "course,unit,month,participants\nISO 15489 fundamentals,REC,March,12\nUsing the EDRMS,ALL,April,40\nDigital preservation basics,REC,June,8\nWorkplace safety,NET,September,22\n");
 

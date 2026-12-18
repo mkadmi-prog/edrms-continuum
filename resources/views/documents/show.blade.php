@@ -51,6 +51,10 @@
             <dl class="meta">
                 <dt>{{ __('Folder') }}</dt><dd><a href="{{ route('folders.show', $document->folder) }}">{{ $document->folder->label() }}</a></dd>
                 <dt>{{ __('Classification') }}</dt><dd><a href="{{ route('classification.show', $document->folder->classification) }}">{{ $document->folder->classification->label() }}</a></dd>
+                <dt>{{ __('Name in the nominative list') }}</dt><dd>@if ($document->nominal)<a class="mono" href="{{ route('classification.show', $document->nominal) }}">{{ $document->nominal->code }}</a> {{ $document->nominal->title() }}@else<span class="muted">—</span>@endif</dd>
+                @php($docRule = $document->effectiveRule())
+                <dt>{{ __('Retention rule') }}</dt><dd>@if ($docRule)<span class="mono">{{ $docRule->rule_number ?? $docRule->heading->code }}</span> — {{ $docRule->summary() }}<div class="muted" style="font-size:.78rem">{{ __('Applied to the whole folder, counted from its closure.') }}</div>@else<span class="muted">—</span>@endif</dd>
+                <dt>{{ __('Stage') }}</dt><dd><x-stage :folder="$document->folder" /></dd>
                 <dt>{{ __('Producing unit') }}</dt><dd>{{ $document->orgUnit->label() }}</dd>
                 <dt>{{ __('Captured by') }}</dt><dd>{{ $document->creator?->name ?? '—' }}, {{ $document->created_at->format('Y-m-d H:i') }}</dd>
             </dl>
@@ -76,6 +80,12 @@
                 </tbody>
             </table></div>
             @can('update', $document)
+                @if ($document->currentVersion && \App\Services\Preservation\FormatConverter::supports($document->currentVersion->extension))
+                    <form method="post" action="{{ route('documents.convert', $document) }}" class="row" style="margin-top:1rem;align-items:center">@csrf
+                        <button class="btn">{{ __('Convert to PDF') }}</button>
+                        <span class="muted" style="font-size:.82rem">{{ __('Creates a PDF version for preservation; the original version is kept.') }} <x-norm key="formats" /></span>
+                    </form>
+                @endif
                 <form method="post" action="{{ route('documents.versions.store', $document) }}" enctype="multipart/form-data" class="row" style="margin-top:1rem;align-items:end">
                     @csrf
                     <div class="field"><label for="vfile">{{ __('New version') }}</label><input id="vfile" type="file" name="file" required></div>

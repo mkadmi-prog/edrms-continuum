@@ -12,6 +12,7 @@ use App\Models\Folder;
 use App\Models\OrgUnit;
 use App\Services\AuditTrail;
 use App\Services\DocumentCapture;
+use App\Services\Preservation\FormatConverter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -47,11 +48,15 @@ class DocumentController extends Controller
             $this->authorize('addDocument', $folder);
         }
 
+        $folders = Folder::query()->visibleTo($user)->whereNull('closed_on')
+            ->whereHas('classification', fn ($q) => $q->whereNull('closed_at'))
+            ->orderBy('reference')->get();
+
         return view('documents.create', [
             'folder' => $folder,
-            'folders' => Folder::query()->visibleTo($user)->whereNull('closed_on')
-                ->whereHas('classification', fn ($q) => $q->whereNull('closed_at'))
-                ->orderBy('reference')->get(),
+            'folders' => $folders,
+            'names' => self::nominalMap($folders),
+            'catalogue' => self::nominalCatalogue(),
             'types' => DocumentType::query()->where('is_active', true)->orderBy('name_en')->get(),
             'selectedType' => $request->integer('type') ?: null,
         ]);
@@ -64,6 +69,7 @@ class DocumentController extends Controller
         $folder = Folder::query()->findOrFail($data['folder_id']);
         $this->authorize('addDocument', $folder);
         $metadata = $this->validatedMetadata($request, $data['document_type_id'] ?? null);
+        $data['classification_node_id'] = $this->validatedName($request, $folder);
 
         $document = DB::transaction(function () use ($data, $folder, $user, $metadata, $request) {
             $document = Document::query()->create([
@@ -72,6 +78,7 @@ class DocumentController extends Controller
                 'title' => $data['title'],
                 'description' => $data['description'] ?? null,
                 'folder_id' => $folder->id,
+                'classification_node_id' => $data['classification_node_id'],
                 'document_type_id' => $data['document_type_id'] ?? null,
                 'org_unit_id' => $folder->org_unit_id,
                 'created_by' => $user->id,
@@ -84,6 +91,7 @@ class DocumentController extends Controller
             ]);
             $this->audit->record('document.captured', $document, [
                 'folder' => $folder->reference,
+                'heading' => $document->nominal?->code,
                 'type' => $document->type?->code,
                 'confidentiality' => $document->confidentiality,
             ]);
@@ -104,7 +112,7 @@ class DocumentController extends Controller
     {
         $this->authorize('view', $document);
         $this->audit->record('document.viewed', $document);
-        $document->load(['folder.classification', 'orgUnit', 'type', 'creator', 'declarer', 'versions.uploader']);
+        $document->load(['nominal', 'folder.classification', 'orgUnit', 'type', 'creator', 'declarer', 'versions.uploader']);
 
         return view('documents.show', [
             'document' => $document,
@@ -121,6 +129,7 @@ class DocumentController extends Controller
 
         return view('documents.edit', [
             'document' => $document,
+            'names' => self::nominalMap(collect([$document->folder]))[$document->folder_id] ?? [],
             'types' => DocumentType::query()->where('is_active', true)->orderBy('name_en')->get(),
         ]);
     }
@@ -131,6 +140,7 @@ class DocumentController extends Controller
         $data = $this->validatedDocument($request, false);
         $data['metadata'] = $this->validatedMetadata($request, $data['document_type_id'] ?? null);
         $data['confidentiality'] = max((int) $data['confidentiality'], $document->folder->confidentiality);
+        $data['classification_node_id'] = $this->validatedName($request, $document->folder);
         $document->fill(collect($data)->except(['folder_id', 'file'])->all());
         $changes = $document->getDirty();
         $document->save();
@@ -203,6 +213,117 @@ class DocumentController extends Controller
         $this->audit->record('document.content_viewed', $document, ['version' => $version->version]);
 
         return \App\Support\Preview::response($version->stored_path, $version->original_name);
+    }
+
+    /**
+     * Converts the current version to PDF and keeps it as a new version,
+     * the original staying available (ISO 15489-1 §9.6, migration).
+     */
+    public function convert(Document $document, FormatConverter $converter): RedirectResponse
+    {
+        $this->authorize('update', $document);
+        $version = $document->currentVersion;
+        abort_unless($version && FormatConverter::supports($version->extension), 422);
+        try {
+            $pdf = $converter->toPdf(DocumentCapture::disk()->get($version->stored_path), (string) $version->extension, $document->title);
+        } catch (\App\Services\Preservation\ConversionException $e) {
+            return back()->with('error', $e->getMessage())->with('norm', 'formats');
+        }
+        $tmp = tempnam(sys_get_temp_dir(), 'conv');
+        file_put_contents($tmp, $pdf);
+        try {
+            $name = pathinfo($version->original_name, PATHINFO_FILENAME).'.pdf';
+            $new = $this->capture->addVersion($document, $tmp, __('PDF conversion of version :n (:file)', ['n' => $version->version, 'file' => $version->original_name]), $name);
+        } finally {
+            @unlink($tmp);
+        }
+        $this->audit->record('document.converted', $document, ['from_version' => $version->version, 'from' => $version->extension, 'to_version' => $new->version, 'to' => 'pdf', 'sha256' => $new->sha256]);
+
+        return back()->with('status', __('Converted to PDF: version :n added; the original stays available.', ['n' => $new->version]))->with('norm', 'formats');
+    }
+
+    /**
+     * Names of the nominative list available in each folder, for the capture form.
+     *
+     * @return array<int, array<int, array{id:int, code:string, title:string}>>
+     */
+    public static function nominalMap($folders): array
+    {
+        $nodes = ClassificationNode::query()->whereNull('closed_at')->orderBy('sort_order')->get(['id', 'parent_id', 'code', 'title_en', 'title_fr', 'title_ar', 'sort_order']);
+        $children = $nodes->groupBy('parent_id');
+        $byId = $nodes->keyBy('id');
+        $leaves = function (int $id) use (&$leaves, $children, $byId) {
+            $kids = $children->get($id);
+            if (! $kids || $kids->isEmpty()) {
+                return [$byId[$id]];
+            }
+
+            return $kids->flatMap(fn ($k) => $leaves($k->id))->all();
+        };
+        $map = [];
+        foreach ($folders as $folder) {
+            if (! $byId->has($folder->classification_node_id)) {
+                continue;
+            }
+            $map[$folder->id] = collect($leaves($folder->classification_node_id))
+                ->map(fn ($n) => ['id' => $n->id, 'code' => $n->code, 'title' => $n->title()])->values()->all();
+        }
+
+        return $map;
+    }
+
+    /**
+     * The whole nominative list (lowest open headings), with the code, the
+     * heading above and the retention rule that applies to each name.
+     *
+     * @return array<int, array{id:int, code:string, title:string, parent:string, rule:string}>
+     */
+    public static function nominalCatalogue(): array
+    {
+        $nodes = ClassificationNode::query()->whereNull('closed_at')->orderBy('sort_order')->get(['id', 'parent_id', 'code', 'title_en', 'title_fr', 'title_ar', 'sort_order']);
+        $byId = $nodes->keyBy('id');
+        $parents = $nodes->pluck('parent_id')->filter()->flip();
+        $rules = \App\Models\RetentionRule::query()->get()->keyBy('classification_node_id');
+        $ruleFor = function ($node) use ($byId, $rules) {
+            for ($guard = 0; $node && $guard < 20; $guard++) {
+                if ($rules->has($node->id)) {
+                    return $rules[$node->id];
+                }
+                $node = $byId->get($node->parent_id);
+            }
+
+            return null;
+        };
+        $out = [];
+        foreach ($nodes as $n) {
+            if (isset($parents[$n->id])) {
+                continue;
+            }
+            $rule = $ruleFor($n);
+            $parent = $byId->get($n->parent_id);
+            $out[] = [
+                'id' => $n->id, 'code' => $n->code, 'title' => $n->title(),
+                'parent' => $parent ? $parent->code.' · '.$parent->title() : '',
+                'rule' => $rule ? ($rule->rule_number ? $rule->rule_number.' — ' : '').$rule->summary() : __('No retention rule'),
+            ];
+        }
+
+        return $out;
+    }
+
+    /** The name chosen must belong to the nominative list of the folder's heading. */
+    private function validatedName(Request $request, Folder $folder): ?int
+    {
+        if (! $request->filled('classification_node_id')) {
+            return null;
+        }
+        $allowed = array_column(self::nominalMap(collect([$folder]))[$folder->id] ?? [], 'id');
+        $id = $request->integer('classification_node_id');
+        if (! in_array($id, $allowed, true)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['classification_node_id' => __('This name does not belong to the classification of the chosen folder.')]);
+        }
+
+        return $id;
     }
 
     public function fixity(Document $document): RedirectResponse

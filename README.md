@@ -10,7 +10,7 @@ EDRMS-Continuum applies ISO 15489-1:2016, MoReq2010 and the related standards (I
 
 The name refers to the records continuum model: document, record and archive are one flow, managed without a break from creation to final disposition.
 
-> Status: **Phase 3** (version 0.4.0). See the [roadmap](#roadmap).
+> Status: **Phase 3** (version 0.5.0). See the [roadmap](#roadmap).
 
 ## What it does
 
@@ -64,6 +64,6 @@ Licensed under the **GNU Affero General Public License v3.0** (see `LICENSE`): a
 
 ## How to cite
 
-Mkadmi, A. (2026). *EDRMS-Continuum: نظام إدارة المستندات والوثائق الرقمية* (Version 0.4.0) [Computer software]. https://github.com/mkadmi-prog/edrms-continuum
+Mkadmi, A. (2026). *EDRMS-Continuum: نظام إدارة المستندات والوثائق الرقمية* (Version 0.5.0) [Computer software]. https://github.com/mkadmi-prog/edrms-continuum
 
 GitHub's "Cite this repository" button gives the same reference in APA and BibTeX (from `CITATION.cff`).

@@ -121,6 +121,23 @@ class ClassificationNode extends Model
         return null;
     }
 
+    /**
+     * The nominative list under this heading: the names (lowest open
+     * headings) a document filed here can take. A heading with no
+     * sub-heading is its own single name.
+     *
+     * @return \Illuminate\Support\Collection<int, ClassificationNode>
+     */
+    public function nominalList(): \Illuminate\Support\Collection
+    {
+        $ids = $this->branchIds();
+        $nodes = static::query()->whereIn('id', $ids)->whereNull('closed_at')->get();
+        $parents = $nodes->pluck('parent_id')->filter()->flip();
+        $leaves = $nodes->filter(fn ($n) => ! isset($parents[$n->id]));
+
+        return $leaves->sortBy('sort_order')->values();
+    }
+
     /** Ids of this heading and of all headings below it. */
     public function branchIds(): array
     {

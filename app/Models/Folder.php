@@ -22,7 +22,7 @@ class Folder extends Model
     {
         return [
             'opened_on' => 'date', 'closed_on' => 'date', 'confidentiality' => 'integer',
-            'trigger_event_on' => 'date', 'active_until' => 'date', 'disposition_due_on' => 'date',
+            'trigger_event_on' => 'date', 'active_until' => 'date', 'semi_active_on' => 'date', 'disposition_due_on' => 'date',
             'disposed_at' => 'datetime',
         ];
     }
@@ -78,11 +78,35 @@ class Folder extends Model
             return 'active';
         }
         $today = now()->startOfDay();
+        if ($this->semi_active_on) {
+            // Transferred to intermediate storage: semi-active until disposition is due.
+            return $today->lt($this->disposition_due_on) ? 'semi_active' : 'due';
+        }
         if ($this->active_until && $today->lt($this->active_until)) {
             return 'active';
         }
 
         return $today->lt($this->disposition_due_on) ? 'semi_active' : 'due';
+    }
+
+    public function semiActiveBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'semi_active_by');
+    }
+
+    /** A closed folder still kept in the office, not yet transferred to intermediate storage. */
+    public function canGoSemiActive(): bool
+    {
+        return $this->isClosed() && ! $this->isDisposed() && $this->semi_active_on === null
+            && $this->disposition_action !== null;
+    }
+
+    /** Closed folders whose active period is over and that are still in the offices. */
+    public function scopeDueForSemiActive(Builder $query): Builder
+    {
+        return $query->whereNull('disposition_status')->whereNotNull('closed_on')->whereNull('semi_active_on')
+            ->whereNotNull('active_until')->whereDate('active_until', '<=', now()->toDateString())
+            ->where(fn ($q) => $q->whereNull('disposition_due_on')->orWhereDate('disposition_due_on', '>', now()->toDateString()));
     }
 
     public function isClosed(): bool
