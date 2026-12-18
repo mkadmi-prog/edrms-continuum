@@ -5,7 +5,7 @@
 <div class="card" style="max-width:900px">
     <p class="muted">{{ \App\Models\Setting::get('organisation_name') }}</p>
     <h1>{{ __('Transfer slip to intermediate storage') }}</h1>
-    @unless (app()->getLocale() === 'ar')<h2 dir="rtl" style="font-weight:600">كشف ترحيل ملفات إلى الأرشيف الوسيط</h2>@endunless
+    @unless (app()->getLocale() === 'ar')<h2 dir="rtl" style="font-weight:600">كشف تحويل ملفات إلى الأرشيف الوسيط</h2>@endunless
     @php($first = $folders->first())
     <dl class="meta">
         <dt>{{ __('Reference') }}</dt><dd class="mono">{{ $reference }}</dd>

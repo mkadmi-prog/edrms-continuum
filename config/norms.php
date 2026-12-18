@@ -153,6 +153,6 @@ return array (
     'ref' => 'ISO 15489-1:2016 §9.6–9.7 · NRAA procedures guide (2010) · Oman Law 60/2007',
     'en' => 'When the active period ends, the folder leaves the office for the intermediate (semi-active) storage, with a transfer slip. It stays there, rarely consulted, until its disposition date.',
     'fr' => 'À la fin de la durée courante, le dossier quitte le bureau pour l\'archivage intermédiaire (semi-actif), avec un bordereau de transfert. Il y reste, rarement consulté, jusqu\'à la date de son sort final.',
-    'ar' => 'عند انتهاء المدة الجارية يُرحَّل الملف من المكتب إلى الأرشيف الوسيط (المرحلة شبه النشطة) بكشف ترحيل، ويبقى فيه قليل الاستعمال حتى موعد إجرائه النهائي.',
+    'ar' => 'عند انتهاء المدة الجارية يُحوَّل الملف من المكتب إلى الأرشيف الوسيط (المرحلة شبه النشطة) بكشف تحويل، ويبقى فيه قليل الاستعمال حتى موعد إجرائه النهائي.',
   ),
 );
