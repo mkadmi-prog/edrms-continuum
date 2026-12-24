@@ -6,7 +6,7 @@ authors:
   - family-names: Mkadmi
     given-names: Abderrazak
     website: "https://mkadmi.tn"
-version: 0.5.0
+version: 0.6.0
 date-released: 2026-12-15
 license: AGPL-3.0-only
 repository-code: "https://github.com/mkadmi-prog/edrms-continuum"

@@ -2,9 +2,11 @@
 
 namespace App\Providers;
 
+use App\Contracts\ClassificationAssistant;
 use App\Contracts\OcrEngine;
 use App\Contracts\SearchEngine;
 use App\Models\User;
+use App\Services\Assistant\LocalAssistant;
 use App\Services\Ocr\NullOcrEngine;
 use App\Services\Search\DatabaseSearchEngine;
 use Illuminate\Pagination\Paginator;
@@ -27,8 +29,18 @@ class AppServiceProvider extends ServiceProvider
         'none' => NullOcrEngine::class,
     ];
 
+    public const ASSISTANT_DRIVERS = [
+        'local' => LocalAssistant::class,
+    ];
+
     public function register(): void
     {
+        $this->app->singleton(ClassificationAssistant::class, function ($app) {
+            $driver = config('edrms.drivers.assistant');
+
+            return $app->make(self::ASSISTANT_DRIVERS[$driver] ?? throw new InvalidArgumentException("Unknown assistant driver [$driver]."));
+        });
+
         $this->app->singleton(SearchEngine::class, function ($app) {
             $driver = config('edrms.drivers.search');
 

@@ -11,6 +11,7 @@
         <div class="field"><label class="req" for="organisation_name">{{ __('Name of the organisation') }}</label><input id="organisation_name" name="organisation_name" type="text" value="{{ old('organisation_name', $organisation) }}" required></div>
         <label class="check"><input type="checkbox" name="pedagogical_mode" value="1" @checked($pedagogical)> {{ __('Teaching mode: show the § badges explaining each standard') }}</label>
         <label class="check"><input type="checkbox" name="demo_mode" value="1" @checked($demo)> {{ __('Demonstration mode: show the demo accounts on the sign-in page and reset the demo every night') }}</label>
+        <label class="check"><input type="checkbox" name="assistant_learning" value="1" @checked($learning)> {{ __('Classification assistant: learn from the decisions of archivists (switch off during an experiment)') }}</label>
         <div><button class="btn btn-primary">{{ __('Save') }}</button></div>
     </form>
     <div>
@@ -21,6 +22,7 @@
                 <dt>{{ __('File storage') }}</dt><dd class="mono">{{ $drivers['storage'] }}</dd>
                 <dt>{{ __('Search') }}</dt><dd class="mono">{{ $drivers['search'] }}</dd>
                 <dt>{{ __('OCR') }}</dt><dd class="mono">{{ $drivers['ocr'] }}</dd>
+                <dt>{{ __('Classification assistant') }}</dt><dd class="mono">{{ $drivers['assistant'] }}</dd>
             </dl>
         </div>
         <div class="card">

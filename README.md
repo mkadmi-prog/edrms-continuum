@@ -10,7 +10,7 @@ EDRMS-Continuum applies ISO 15489-1:2016, MoReq2010 and the related standards (I
 
 The name refers to the records continuum model: document, record and archive are one flow, managed without a break from creation to final disposition.
 
-> Status: **Phase 3** (version 0.5.0). See the [roadmap](#roadmap).
+> Status: **Phase 3** (version 0.6.0). See the [roadmap](#roadmap).
 
 ## What it does
 
@@ -26,6 +26,12 @@ The name refers to the records continuum model: document, record and archive are
 | M12 Administration | Settings, document types, teaching mode, demonstration mode, hosting usage |
 
 Record protection is enforced in the data model itself: no screen, import or script can modify or delete a declared record. The test suite proves it (`php artisan test`).
+
+## Classification assistant (new in 0.6)
+
+The assistant reads a text in Arabic and suggests up to three codes of the classification scheme, with the words it recognised and the retention rule that applies. A person accepts, corrects or rejects, and gives a reason. The suggestion, the engine and its version, the text, the decision and its author are kept together and chained in the audit trail; everything can be exported to CSV. It runs inside the application: free, no key, no outside connection. It is classic machine learning, not a language model (see [docs/architecture.md](docs/architecture.md)).
+
+PDF text is read in the browser with [PDF.js](https://mozilla.github.io/pdf.js/) (Apache 2.0, `public/js/pdfjs`).
 
 ## Demonstration
 
@@ -64,6 +70,6 @@ Licensed under the **GNU Affero General Public License v3.0** (see `LICENSE`): a
 
 ## How to cite
 
-Mkadmi, A. (2026). *EDRMS-Continuum: نظام إدارة المستندات والوثائق الرقمية* (Version 0.5.0) [Computer software]. https://github.com/mkadmi-prog/edrms-continuum
+Mkadmi, A. (2026). *EDRMS-Continuum: نظام إدارة المستندات والوثائق الرقمية* (Version 0.6.0) [Computer software]. https://github.com/mkadmi-prog/edrms-continuum
 
 GitHub's "Cite this repository" button gives the same reference in APA and BibTeX (from `CITATION.cff`).

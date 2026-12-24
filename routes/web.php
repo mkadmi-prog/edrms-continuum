@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AssistantController;
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\ClassificationController;
@@ -134,6 +135,15 @@ Route::middleware('auth')->group(function () {
     Route::post('folders/{folder}/event', [FolderController::class, 'event'])->name('folders.event');
 
     // M4 Capture and declaration
+    // M13 Classification assistant
+    Route::middleware('can:assistant.use')->group(function () {
+        Route::get('assistant', [AssistantController::class, 'index'])->name('assistant.index');
+        Route::post('assistant', [AssistantController::class, 'store'])->name('assistant.store')->middleware('throttle:30,1');
+        Route::get('assistant/export.csv', [AssistantController::class, 'export'])->name('assistant.export')->middleware('can:assistant.supervise');
+        Route::get('assistant/{decision}', [AssistantController::class, 'show'])->name('assistant.show');
+        Route::post('assistant/{decision}/decide', [AssistantController::class, 'decide'])->name('assistant.decide');
+    });
+
     Route::get('documents', [DocumentController::class, 'index'])->name('documents.index');
     Route::get('documents/create', [DocumentController::class, 'create'])->name('documents.create')->middleware('can:documents.create');
     Route::post('documents', [DocumentController::class, 'store'])->name('documents.store')->middleware('can:documents.create');

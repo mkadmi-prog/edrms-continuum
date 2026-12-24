@@ -155,4 +155,11 @@ return array (
     'fr' => 'À la fin de la durée courante, le dossier quitte le bureau pour l\'archivage intermédiaire (semi-actif), avec un bordereau de transfert. Il y reste, rarement consulté, jusqu\'à la date de son sort final.',
     'ar' => 'عند انتهاء المدة الجارية يُحوَّل الملف من المكتب إلى الأرشيف الوسيط (المرحلة شبه النشطة) بكشف تحويل، ويبقى فيه قليل الاستعمال حتى موعد إجرائه النهائي.',
   ),
+  'assistant' => 
+  array (
+    'ref' => 'ISO 23081-1:2017 · ISO 15489-1:2016 §5.2',
+    'en' => 'The machine suggests, a person decides. The suggestion, the version of the engine, the text it read, the decision, its reason and its author are kept together: years later, anyone can explain why a document received its code. The engine cannot declare, transfer or destroy anything.',
+    'fr' => 'La machine suggère, une personne décide. La suggestion, la version du moteur, le texte lu, la décision, son motif et son auteur sont conservés ensemble : des années plus tard, chacun peut expliquer pourquoi un document a reçu sa cote. Le moteur ne peut rien déclarer, transférer ni détruire.',
+    'ar' => 'الآلة تقترح والإنسان يقرر. ويُحفظ معًا الاقتراح وإصدار المحرك والنص المقروء والقرار وسببه وصاحبه، حتى يمكن بعد سنوات تفسير سبب إسناد الرمز إلى المستند. ولا يستطيع المحرك التصريح بأي وثيقة أو تحويلها أو إتلافها.',
+  ),
 );

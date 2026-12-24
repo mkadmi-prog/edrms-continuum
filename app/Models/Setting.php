@@ -20,6 +20,7 @@ class Setting extends Model
         'organisation_name' => 'Continuum Regional Water Authority',
         'pedagogical_mode' => '1',
         'demo_mode' => '1',
+        'assistant_learning' => '1',
     ];
 
     public static function get(string $key, ?string $default = null): ?string

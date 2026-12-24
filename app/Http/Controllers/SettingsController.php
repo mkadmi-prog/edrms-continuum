@@ -21,7 +21,8 @@ class SettingsController extends Controller
             'organisation' => Setting::get('organisation_name'),
             'pedagogical' => Setting::flag('pedagogical_mode'),
             'demo' => Setting::flag('demo_mode'),
-            'drivers' => ['search' => $search->name(), 'ocr' => $ocr->name(), 'storage' => config('edrms.storage_disk')],
+            'learning' => Setting::flag('assistant_learning'),
+            'drivers' => ['search' => $search->name(), 'ocr' => $ocr->name(), 'assistant' => app(\App\Contracts\ClassificationAssistant::class)->name(), 'storage' => config('edrms.storage_disk')],
             'usage' => [
                 'files' => DocumentVersion::query()->count(),
                 'bytes' => (int) DocumentVersion::query()->sum('size'),
@@ -39,6 +40,7 @@ class SettingsController extends Controller
             'organisation_name' => $data['organisation_name'],
             'pedagogical_mode' => $request->boolean('pedagogical_mode') ? '1' : '0',
             'demo_mode' => $request->boolean('demo_mode') ? '1' : '0',
+            'assistant_learning' => $request->boolean('assistant_learning') ? '1' : '0',
         ];
         $changes = [];
         foreach ($new as $key => $value) {

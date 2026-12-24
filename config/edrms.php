@@ -13,7 +13,7 @@
 
 return [
 
-    'version' => '0.5.0',
+    'version' => '0.6.0',
 
     /*
     | Identity of the software: names and author, shown on the sign-in page,
@@ -104,6 +104,9 @@ return [
         'audit.view' => ['admin', 'records_manager', 'auditor'],
         'audit.verify' => ['admin', 'records_manager', 'auditor'],
         'retention.manage' => ['admin', 'records_manager'],
+        // The assistant only suggests; its supervisors see every decision, export them and provide its examples.
+        'assistant.use' => ['admin', 'records_manager', 'archivist', 'unit_head', 'agent', 'registry_clerk', 'observer'],
+        'assistant.supervise' => ['admin', 'records_manager', 'archivist'],
         'mail.register' => ['admin', 'records_manager', 'registry_clerk'],
         'mail.view_all' => ['admin', 'records_manager', 'registry_clerk', 'auditor'],
         'workflow.manage' => ['admin', 'records_manager'],
@@ -186,6 +189,7 @@ return [
     'drivers' => [
         'search' => env('EDRMS_SEARCH_DRIVER', 'database'),
         'ocr' => env('EDRMS_OCR_DRIVER', 'none'),
+        'assistant' => env('EDRMS_ASSISTANT_DRIVER', 'local'),
     ],
 
     'locales' => [
@@ -211,5 +215,6 @@ return [
         'search' => ['phase' => 4, 'label' => 'M10 Search and reports'],
         'transfer' => ['phase' => 4, 'label' => 'M11 Transfer and export'],
         'admin' => ['phase' => 1, 'label' => 'M12 Administration'],
+        'assistant' => ['phase' => 1, 'label' => 'M13 Classification assistant'],
     ],
 ];

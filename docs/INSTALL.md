@@ -104,6 +104,15 @@ does not contain the settings of the new version until it is rebuilt.
 3. Artisan: `edrms:demo-reset --force` if the site runs the demonstration (to load the new examples).
 4. Artisan: `config:cache`, then Ctrl+F5 in the browser.
 
+### From 0.5 to 0.6 (classification assistant)
+
+1. Laravel Toolkit › Deployment › **Deploy**.
+2. Artisan: `migrate --force` (adds one table; existing data is kept).
+3. Artisan: `config:cache`, then `route:cache`, then `view:cache`.
+
+Nothing to install, no key and no outside connection. Do not run `demo-reset`: it is not needed.
+For an experiment, switch off *Demonstration mode* and *learn from the decisions of archivists* in Settings.
+
 The PDF conversion of images uses the GD extension of PHP, enabled by default on Plesk.
 
 ## Useful commands

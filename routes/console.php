@@ -49,11 +49,26 @@ Artisan::command('edrms:demo-reset {--force : Do not ask for confirmation}', fun
     if (! $this->option('force') && ! $this->confirm('Erase ALL data and reload the demonstration?')) {
         return 1;
     }
+    // Decisions taken with the assistant by real accounts (not the public demo ones) survive the reset.
+    $kept = \Illuminate\Support\Facades\Schema::hasTable('assistant_decisions')
+        ? \Illuminate\Support\Facades\DB::table('assistant_decisions as a')->leftJoin('users as u', 'u.id', '=', 'a.user_id')
+            ->where(fn ($q) => $q->whereNull('u.email')->orWhere('u.email', 'not like', '%@demo.edrms'))
+            ->orderBy('a.id')->get(['a.*', 'u.email as owner_email'])->map(fn ($r) => (array) $r)->all()
+        : [];
     Storage::disk(config('edrms.storage_disk'))->deleteDirectory('');
     foreach (Storage::disk(config('edrms.storage_disk'))->directories() as $dir) {
         Storage::disk(config('edrms.storage_disk'))->deleteDirectory($dir);
     }
     $this->call('migrate:fresh', ['--force' => true, '--seed' => true]);
+    foreach ($kept as $row) {
+        $row['user_id'] = $row['owner_email'] ? \App\Models\User::query()->where('email', $row['owner_email'])->value('id') : null;
+        $row['document_id'] = null; // demonstration documents are recreated
+        unset($row['id'], $row['owner_email']);
+        \Illuminate\Support\Facades\DB::table('assistant_decisions')->insert($row);
+    }
+    if ($kept) {
+        app(AuditTrail::class)->record('assistant.decisions_kept', null, ['rows' => count($kept), 'sha256' => hash('sha256', json_encode(array_column($kept, 'uuid')))], 'Demonstration reset');
+    }
     $this->call('cache:clear');
     $this->info('Demonstration reloaded.');
 

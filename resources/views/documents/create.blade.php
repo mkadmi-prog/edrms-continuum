@@ -20,9 +20,9 @@
             <div class="stack">
                 <div class="field"><label for="name_search">{{ __('Name from the nominative list') }}</label>
                     <input id="name_search" type="search" list="nominal-list" autocomplete="off" placeholder="{{ __('Type a word or a code, e.g. leave, 2413') }}">
-                    <input type="hidden" id="classification_node_id" name="classification_node_id" value="{{ old('classification_node_id') }}">
+                    <input type="hidden" id="classification_node_id" name="classification_node_id" value="{{ old('classification_node_id', request()->integer('name') ?: '') }}">
                     <datalist id="nominal-list">@foreach ($catalogue as $n)<option value="{{ $n['code'] }} · {{ $n['title'] }}"></option>@endforeach</datalist>
-                    <div class="hint">{{ __('The names of the classification scheme. Choosing one gives the document its code, its retention rule and its title, which you can complete.') }}</div></div>
+                    <div class="hint">{{ __('The names of the classification scheme. Choosing one gives the document its code, its retention rule and its title, which you can complete.') }} @can('assistant.use')<a href="{{ route('assistant.index') }}">{{ __('Not sure? Ask the assistant.') }}</a>@endcan</div></div>
                 <div class="field"><label class="req" for="folder_id">{{ __('Folder') }}</label>
                     <select id="folder_id" name="folder_id" required>
                         <option value="">—</option>

@@ -10,6 +10,7 @@
     </div>
     <div class="actions">
         @if ($current)<a class="btn" href="{{ route('documents.download', [$document, $current]) }}">{{ __('Download') }}</a>@endif
+        @if (auth()->user()->can('assistant.use') && $document->isDraft())<a class="btn" href="{{ route('assistant.index', ['document' => $document->id]) }}">{{ __('Suggest a classification') }}</a>@endif
         @can('update', $document)<a class="btn" href="{{ route('documents.edit', $document) }}">{{ __('Edit') }}</a>@endcan
         @can('declare', $document)
             <form method="post" action="{{ route('documents.declare', $document) }}" class="inline" onsubmit="return confirm('{{ __('Declare as record? The content and metadata will be fixed and can no longer be changed or deleted.') }}')">@csrf<button class="btn btn-record">{{ __('Declare as record') }}</button></form>

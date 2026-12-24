@@ -35,6 +35,7 @@
             <a href="{{ route('folders.index') }}" class="{{ $is('folders.*') }}">{{ __('Folders') }}</a>
             <a href="{{ route('classification.index') }}" class="{{ $is('classification.*') }}">{{ __('Classification scheme') }}</a>
             <a href="{{ route('retention.index') }}" class="{{ $is('retention.*') }}">{{ __('Retention schedule') }}</a>
+            @can('assistant.use')<a href="{{ route('assistant.index') }}" class="{{ $is('assistant.*') }}">{{ __('Classification assistant') }}</a>@endcan
             @can('disposition.view')
                 <a href="{{ route('disposition.index') }}" class="{{ $is('disposition.*') }}">{{ __('Disposition') }}@php($dueCount = \App\Models\Folder::query()->due()->count())@if ($dueCount) <span class="soon">{{ $dueCount }}</span>@endif</a>
                 <a href="{{ route('holds.index') }}" class="{{ $is('holds.*') }}">{{ __('Legal holds') }}</a>
